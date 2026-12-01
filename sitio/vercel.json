@@ -21,6 +21,8 @@
     {"source":"/bside","destination":"/bside/","permanent":false}
   ],
   "rewrites": [
+    {"source":"/trancho","destination":"/trancho.html"},
+    {"source":"/trancho/","destination":"/trancho.html"},
     {"source":"/tirami","destination":"/tirami-co.html"},
     {"source":"/tirami&co","destination":"/tirami-co.html"},
     {"source":"/api/bymango-intake","destination":"https://ops.nawemedia.com/api/intake/bymango"},

@@ -21,6 +21,7 @@
     {"source":"/bside","destination":"/bside/","permanent":false}
   ],
   "rewrites": [
+    {"source":"/tirami","destination":"/tirami-co.html"},
     {"source":"/tirami&co","destination":"/tirami-co.html"},
     {"source":"/api/bymango-intake","destination":"https://ops.nawemedia.com/api/intake/bymango"},
     {"source":"/electric-side/:path*","destination":"/api/protect-electric-side/:path*"},

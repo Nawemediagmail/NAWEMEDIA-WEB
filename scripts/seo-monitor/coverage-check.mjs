@@ -10,7 +10,7 @@
 import { readFileSync, appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { findForgottenUrls } from './lib/coverage.mjs';
+import { findForgottenUrls, findBundleNoindexWithoutHeader } from './lib/coverage.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = 'scripts/seo-monitor/sites/nawemedia-com.json';
@@ -18,6 +18,8 @@ const config = JSON.parse(readFileSync(join(__dirname, 'sites', 'nawemedia-com.j
 const sitioDir = join(__dirname, '..', '..', 'sitio');
 
 const forgotten = findForgottenUrls(sitioDir, config.urls.map((u) => u.path));
+const vercelConfig = JSON.parse(readFileSync(join(sitioDir, 'vercel.json'), 'utf-8'));
+const bundleNoindexNoHeader = findBundleNoindexWithoutHeader(sitioDir, vercelConfig);
 
 const lines = ['# SEO monitor — cobertura de URLs', ''];
 if (forgotten.length === 0) {
@@ -32,10 +34,15 @@ if (forgotten.length === 0) {
   );
 }
 
+if (bundleNoindexNoHeader.length > 0) {
+  lines.push('', `🔴 ${bundleNoindexNoHeader.length} página(s) bundle con noindex solo en <meta> (se pierde al renderizar) sin header X-Robots-Tag en sitio/vercel.json:`, '');
+  for (const p of bundleNoindexNoHeader) lines.push(`- \`${p}\``);
+}
+
 const summary = lines.join('\n');
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
 }
 
-if (forgotten.length > 0) process.exitCode = 1;
+if (forgotten.length > 0 || bundleNoindexNoHeader.length > 0) process.exitCode = 1;

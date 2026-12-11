@@ -18,7 +18,8 @@
     {"source":"/privacidad","destination":"/privacidad/","permanent":true},
     {"source":"/electronic-press-kit","destination":"/electronic-press-kit/","permanent":true},
     {"source":"/Electronik_Press_kit","destination":"/electronic-press-kit/","permanent":true},
-    {"source":"/bside","destination":"/bside/","permanent":false}
+    {"source":"/bside","destination":"/bside/","permanent":false},
+    {"source":"/presupuesto/index.html","destination":"/presupuesto/","permanent":true}
   ],
   "rewrites": [
     {"source":"/trancho","destination":"/trancho.html"},
@@ -38,6 +39,7 @@
     {"source":"/bside/assets/:path*","destination":"https://nawemedia-epks.vercel.app/djs/dj-b-side/assets/:path*"}
   ],
   "headers": [
-    {"source":"/bside/","headers":[{"key":"X-Robots-Tag","value":"noindex"}]}
+    {"source":"/bside/","headers":[{"key":"X-Robots-Tag","value":"noindex"}]},
+    {"source":"/presupuesto/","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"}]}
   ]
 }

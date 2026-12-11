@@ -59,3 +59,29 @@ export function findForgottenUrls(sitioDir, declaredPaths) {
   }
   return forgotten.sort();
 }
+
+// Páginas "bundle" (HTML que se descomprime por JS y hace
+// document.documentElement.replaceWith(...)) pierden en el DOM renderizado
+// los <meta robots>/<link canonical> del <head> original. Si una de ellas
+// declara noindex en su HTML crudo, ese noindex debe estar además como
+// header X-Robots-Tag en vercel.json: no depende de la reescritura del
+// documento. Chequeo estático, sin red ni navegador.
+const BUNDLE_REWRITE_MARKER = 'documentElement.replaceWith(';
+
+export function findBundleNoindexWithoutHeader(sitioDir, vercelConfig) {
+  const headerSources = new Set(
+    (vercelConfig.headers ?? [])
+      .filter((h) => (h.headers ?? []).some(
+        (x) => x.key.toLowerCase() === 'x-robots-tag' && /noindex/i.test(x.value),
+      ))
+      .map((h) => h.source),
+  );
+  const missing = [];
+  for (const entry of findHtmlEntryPoints(sitioDir)) {
+    const html = readFileSync(entry.file, 'utf-8');
+    if (!html.includes(BUNDLE_REWRITE_MARKER)) continue;
+    if (!classifyEntryPoint(entry).noindex) continue;
+    if (!headerSources.has(entry.routePath)) missing.push(entry.routePath);
+  }
+  return missing.sort();
+}

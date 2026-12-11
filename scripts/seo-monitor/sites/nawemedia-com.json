@@ -23,7 +23,18 @@
       "expectedCanonical": "https://www.nawemedia.com/presupuesto/",
       "canonicalFixedAt": "2026-09-15T22:24:23Z",
       "expectedRobotsMeta": "noindex, nofollow",
-      "notes": "Cotizador embebido como iframe en /. Se decidió noindex + canonical autorreferencial (ver docs/seo/NAWEMEDIA_SEO_CANONICAL_AUDIT_2026.md, grupo D)."
+      "expectedRobotsHeaderOn200": "noindex, nofollow",
+      "notes": "Cotizador embebido como iframe en /. Se decidió noindex + canonical autorreferencial (ver docs/seo/NAWEMEDIA_SEO_CANONICAL_AUDIT_2026.md, grupo D). El noindex también va como header X-Robots-Tag porque el bundle reescribe el documento y pierde el <meta robots> al renderizar. Exclusión intencional: ver docs/seo/EXCLUSIONES_INTENCIONALES.md."
+    },
+    {
+      "id": "presupuesto-index-html",
+      "label": "Presupuesto (variante /index.html)",
+      "path": "/presupuesto/index.html",
+      "expectedRedirect": { "to": "/presupuesto/", "status": 308 },
+      "expectedFinalStatus": 200,
+      "expectedCanonical": "https://www.nawemedia.com/presupuesto/",
+      "expectedRobotsMeta": "noindex, nofollow",
+      "notes": "Variante duplicada de /presupuesto/ (nacía del src del iframe de la home). Debe redirigir 308 a /presupuesto/."
     },
     {
       "id": "demos-savori",
@@ -73,6 +84,17 @@
       "notes": "Debe requerir Basic Auth (401) o estar fail-closed sin credenciales configuradas (503). Un 200 sin credenciales es una regresión de seguridad crítica: ver ELECTRIC_SIDE_P0_SECURITY.md. El HTML no existe como archivo físico en sitio/ (vive embebido en sitio/api/protect-electric-side.js), por eso no aparece en el escaneo de cobertura."
     },
     {
+      "id": "naweldj",
+      "label": "EPK NÁWEL DJ (demo)",
+      "path": "/naweldj/",
+      "expectedFinalStatus": 200,
+      "expectedCanonical": "https://www.nawemedia.com/naweldj/",
+      "canonicalFixedAt": "2026-12-10T23:20:08Z",
+      "expectedRobotsMeta": null,
+      "crossDomain": true,
+      "notes": "Rewrite de Vercel hacia nawemedia-epks. El canonical vive en ese repo (nawemedia-epks#33)."
+    },
+    {
       "id": "virginiasoledispa",
       "label": "Virginia Soledispa EPK",
       "path": "/virginiasoledispa",
@@ -97,7 +119,9 @@
     "expectedFinalStatus": 200,
     "mustContainUrls": [
       "https://www.nawemedia.com/",
-      "https://www.nawemedia.com/demos/savori-pedidos-hub.html"
+      "https://www.nawemedia.com/demos/savori-pedidos-hub.html",
+      "https://www.nawemedia.com/electronic-press-kit/",
+      "https://www.nawemedia.com/naweldj/"
     ]
   }
 }

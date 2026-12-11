@@ -47,6 +47,11 @@ perfiles es de **orquestación** (qué se corre para cada sitio en
   los tests unitarios (`node --test`, con fixtures, sin red) y
   `coverage-check.mjs`, que falla el PR si hay una página HTML indexable
   en `sitio/` que no esté declarada en `sites/nawemedia-com.json`.
+  `coverage-check.mjs` además falla el PR si una página bundle (HTML con
+  `documentElement.replaceWith(`) declara `noindex` solo en `<meta>` y
+  `sitio/vercel.json` no tiene un `X-Robots-Tag` equivalente para su ruta: el
+  bundle pierde el `<meta robots>` al renderizar. Ver
+  `docs/seo/EXCLUSIONES_INTENCIONALES.md`.
   `coverage-check.mjs` sigue limitado a ese único sitio: es el único cuyo
   código vive en este repo (`sitio/`) — Miculka Logística y Ops NAWEMEDIA
   no tienen carpeta local que escanear acá.

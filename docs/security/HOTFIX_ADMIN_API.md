@@ -2,8 +2,8 @@
 
 Rama: `claude/hotfix-admin-api-security` (desde `main` @ `ecc80e6`). Independiente del PR #65.
 
-## Problema
-`POST /api/invoice-log` y `POST /api/create-invoice` no autenticaban. En producción (PayPal `live`) el primero devolvía el historial de facturas y el segundo permitía emitir facturas reales. `historial.html` además renderizaba datos del historial con `innerHTML` sin escapar (XSS almacenado).
+## Motivo
+Endurecimiento de las APIs administrativas de facturación: exigir autenticación de administrador y escapar los datos que muestra el historial. El detalle del análisis se mantiene fuera del repositorio público.
 
 ## Cambios (solo seguridad)
 | Archivo | Cambio |
@@ -29,5 +29,5 @@ Rama: `claude/hotfix-admin-api-security` (desde `main` @ `ecc80e6`). Independien
 ## Reversión
 Revertir el commit del hotfix **reintroduce la vulnerabilidad**: no usar como rollback una versión anterior a este hotfix. Si el admin falla, la alternativa segura es dejar los endpoints en 503 (quitar `ADMIN_API_TOKEN`), no desproteger.
 
-## Verificación (ver informe de la misión 004)
-Local: tests unitarios y E2E. Producción (solo lectura, tras el despliegue autorizado): `POST` sin token a ambos endpoints ⇒ 401; checkout público 200 sin cambios.
+## Verificación
+Local: tests unitarios y E2E. Producción (solo lectura, tras el despliegue autorizado): `POST` sin token a ambos endpoints ⇒ 401; checkout público sin cambios.

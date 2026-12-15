@@ -295,6 +295,13 @@
 </script>
 
 <script>
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function adminHeaders() {
+  let t = sessionStorage.getItem('nw_admin_token');
+  if (!t) { t = (window.prompt('Token de administración (no se guarda en el dispositivo):') || '').trim(); if (t) sessionStorage.setItem('nw_admin_token', t); }
+  return { 'Content-Type': 'application/json', 'X-Admin-Token': t || '' };
+}
+function adminFail(resp) { if (resp.status === 401) sessionStorage.removeItem('nw_admin_token'); }
 const itemsWrap = document.getElementById('itemsWrap');
 
 function addItemRow(values) {
@@ -303,15 +310,15 @@ function addItemRow(values) {
   row.innerHTML = `
     <div>
       <label>Descripción</label>
-      <input type="text" class="it-name" placeholder="Ej: Diseño de EPK" value="${values?.name || ''}">
+      <input type="text" class="it-name" placeholder="Ej: Diseño de Electronic Press Kit" value="${esc(values?.name)}">
     </div>
     <div>
       <label>Cantidad</label>
-      <input type="number" class="it-qty" min="1" value="${values?.qty || 1}">
+      <input type="number" class="it-qty" min="1" value="${Number(values?.qty) || 1}">
     </div>
     <div>
       <label>Precio unitario</label>
-      <input type="number" class="it-price" min="0" step="0.01" value="${values?.price || ''}">
+      <input type="number" class="it-price" min="0" step="0.01" value="${Number(values?.price) || ''}">
     </div>
     <button type="button" class="remove-item" title="Quitar ítem">✕</button>
   `;
@@ -348,15 +355,18 @@ document.getElementById('submitBtn').addEventListener('click', async () => {
   try {
     const resp = await fetch('/api/create-invoice', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders(),
       body: JSON.stringify({ clientName, clientEmail, currency, dueDate, note, items }),
     });
+    adminFail(resp);
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || 'Error desconocido');
 
     msg.className = 'ok';
-    msg.innerHTML = `✅ Factura creada y enviada (entorno: ${data.env}). ID: ${data.invoiceId}.` +
-      (data.recipientViewUrl ? ` <a href="${data.recipientViewUrl}" target="_blank" rel="noopener">Ver factura →</a>` : ' El cliente recibirá el link de pago por email.');
+    msg.textContent = `✅ Factura creada y enviada (entorno: ${data.env}). ID: ${data.invoiceId}. `;
+    if (data.recipientViewUrl && /^https:\/\//.test(data.recipientViewUrl)) {
+      const a = document.createElement('a'); a.href = data.recipientViewUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver factura →'; msg.appendChild(a);
+    } else { msg.append('El cliente recibirá el link de pago por email.'); }
   } catch (err) {
     msg.className = 'error';
     msg.textContent = '❌ ' + err.message;

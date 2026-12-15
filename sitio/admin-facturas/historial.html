@@ -112,6 +112,13 @@
 </div>
 
 <script>
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function adminHeaders() {
+  let t = sessionStorage.getItem('nw_admin_token');
+  if (!t) { t = (window.prompt('Token de administración (no se guarda en el dispositivo):') || '').trim(); if (t) sessionStorage.setItem('nw_admin_token', t); }
+  return { 'Content-Type': 'application/json', 'X-Admin-Token': t || '' };
+}
+function adminFail(resp) { if (resp.status === 401) sessionStorage.removeItem('nw_admin_token'); }
 document.getElementById('loadBtn').addEventListener('click', async () => {
   const msg = document.getElementById('msg');
   const wrap = document.getElementById('tableWrap');
@@ -124,9 +131,10 @@ document.getElementById('loadBtn').addEventListener('click', async () => {
   try {
     const resp = await fetch('/api/invoice-log', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders(),
       body: '{}',
     });
+    adminFail(resp);
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || 'Error desconocido');
 
@@ -140,23 +148,25 @@ document.getElementById('loadBtn').addEventListener('click', async () => {
     }
 
     const rows = data.invoices.map((inv) => {
-      const fecha = inv.createdAt ? new Date(inv.createdAt).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+      const fecha = inv.createdAt ? esc(new Date(inv.createdAt).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' })) : '—';
+      const estado = ({ payment_pending: 'Pago pendiente', paid: 'Pago confirmado' })[inv.status] || 'Factura enviada';
       const envClass = inv.env === 'live' ? 'env-live' : 'env-sandbox';
-      const link = inv.recipientViewUrl
-        ? `<a class="view-link" href="${inv.recipientViewUrl}" target="_blank" rel="noopener">Ver →</a>`
+      const link = inv.recipientViewUrl && /^https:\/\//.test(inv.recipientViewUrl)
+        ? `<a class="view-link" href="${esc(inv.recipientViewUrl)}" target="_blank" rel="noopener">Ver →</a>`
         : '—';
       return `<tr>
         <td data-label="Fecha">${fecha}</td>
-        <td data-label="Cliente">${inv.clientName || '—'}<br><span style="color:var(--color-text-faint);font-size:var(--text-xs);">${inv.clientEmail || ''}</span></td>
-        <td data-label="Nota">${inv.note || '—'}</td>
-        <td data-label="Monto" class="amount">${(inv.total ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })} ${inv.currency || ''}</td>
-        <td data-label="Entorno" class="${envClass}">${inv.env || '—'}</td>
+        <td data-label="Cliente">${esc(inv.clientName || inv.djName) || '—'}<br><span style="color:var(--color-text-faint);font-size:var(--text-xs);">${esc(inv.clientEmail)}${inv.phone ? '<br>' + esc(inv.phone) : ''}</span></td>
+        <td data-label="Nota">${esc(inv.note) || '—'}</td>
+        <td data-label="Monto" class="amount">${esc((Number(inv.total) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 }))} ${esc(inv.currency)}</td>
+        <td data-label="Estado">${esc(estado)}</td>
+        <td data-label="Entorno" class="${envClass}">${esc(inv.env) || '—'}</td>
         <td data-label="Factura">${link}</td>
       </tr>`;
     }).join('');
 
     wrap.innerHTML = `<table>
-      <thead><tr><th>Fecha</th><th>Cliente</th><th>Nota</th><th>Monto</th><th>Entorno</th><th>Factura</th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Cliente</th><th>Nota</th><th>Monto</th><th>Estado</th><th>Entorno</th><th>Factura</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
   } catch (err) {

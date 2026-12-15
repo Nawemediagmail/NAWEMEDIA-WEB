@@ -137,10 +137,12 @@ curl -i https://www.nawemedia.com/presupuesto/
 
 ### 6. Test API Endpoints Unaffected
 ```bash
-# API routes should NOT require auth
-curl -i https://www.nawemedia.com/api/create-invoice
+# Las rutas /api/* NO deben quedar detrás del Basic Auth de Electric Side.
+# /api/create-invoice es administrativa y desde el hotfix de seguridad exige X-Admin-Token:
+curl -i -X POST https://www.nawemedia.com/api/create-invoice
 
-# Expected: 200 OK (or 405 if not configured, but NOT 401)
+# Expected: 401 {"error":"No autorizado"} del propio endpoint (JSON), sin el desafío
+# `WWW-Authenticate: Basic` de Electric Side. (503 si ADMIN_API_TOKEN no está configurado.)
 ```
 
 ## Deployment Checklist

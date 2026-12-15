@@ -60,11 +60,16 @@ async function getAccessToken() {
   return data.access_token;
 }
 
+const { requireAdmin } = require('./_admin');
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Método no permitido' });
     return;
   }
+
+  // Uso interno: requiere token de administración (falla cerrado si no está configurado).
+  if (!requireAdmin(req, res)) return;
 
   const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
   if (isRateLimited(ip)) {
@@ -118,7 +123,8 @@ module.exports = async (req, res) => {
 
     if (!createResp.ok) {
       const errText = await createResp.text();
-      res.status(502).json({ error: `PayPal rechazó la creación de la factura: ${errText}` });
+      console.error('PayPal rechazó la creación de la factura:', errText);
+      res.status(502).json({ error: 'PayPal rechazó la creación de la factura.' });
       return;
     }
 
@@ -137,7 +143,8 @@ module.exports = async (req, res) => {
 
     if (!sendResp.ok) {
       const errText = await sendResp.text();
-      res.status(502).json({ error: `La factura se creó (ID ${invoiceId}) pero no se pudo enviar: ${errText}` });
+      console.error('Factura creada pero no enviada:', invoiceId, errText);
+      res.status(502).json({ error: `La factura se creó (ID ${invoiceId}) pero no se pudo enviar.` });
       return;
     }
 

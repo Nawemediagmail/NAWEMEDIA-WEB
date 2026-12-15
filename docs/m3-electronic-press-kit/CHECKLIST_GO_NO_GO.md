@@ -7,13 +7,13 @@ Leyenda: ✅ verificado · 🟡 listo en rama, pendiente de despliegue/credencia
 ## A. Seguridad y facturación
 | # | Ítem | Estado |
 |---|---|---|
-| A1 | `/api/invoice-log` y `/api/create-invoice` protegidos (hoy **abiertos en producción con PayPal live**) | 🟡 fix en rama · ❌ **desplegar antes que nada** y cargar `ADMIN_API_TOKEN` |
+| A1 | APIs administrativas de facturación protegidas | 🟡 en PR de seguridad independiente · ❌ **desplegar antes que nada** y cargar `ADMIN_API_TOKEN` |
 | A2 | Teléfono llega al registro interno (no a PayPal ni analítica) | ✅ (tests) · 🟡 despliegue |
 | A3 | Solicitud de factura ≠ pago (UI, estados e historial lo distinguen) | ✅ |
 | A4 | Pago confirmado solo por webhook firmado de PayPal | 🟡 código listo · ❌ registrar webhook + `PAYPAL_WEBHOOK_ID` |
 | A5 | Prueba E2E en **sandbox de PayPal** (crear, enviar, pagar, webhook) | ❌ no realizada (sin credenciales sandbox) |
 | A6 | Recepción de correos de PayPal | ⚪ |
-| A7 | Revisión en PayPal de facturas emitidas recientemente / evaluar aviso por los 24 registros expuestos | ❌ decisión de dirección |
+| A7 | Revisión de facturas emitidas en PayPal y del período de exposición (informe privado) | ❌ decisión de dirección |
 | A8 | Idempotencia, errores genéricos, XSS del admin | ✅ |
 | A9 | Rate limit adecuado para tráfico pago | ❌ (en memoria; ver D17) |
 

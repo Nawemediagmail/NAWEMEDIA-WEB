@@ -14,7 +14,7 @@ Nada de esto está desplegado. La rama `claude/clever-carson-ob1zjq` no se merge
 Además: registrar en PayPal (Developer → Webhooks) la URL `https://www.nawemedia.com/api/paypal-webhook` con el evento `INVOICING.INVOICE.PAID`, y editar `META_PIXEL_ID` en `sitio/assets/nw-analytics.js` cuando exista el ID.
 
 ## 2. Orden recomendado
-1. **Urgente y separable**: desplegar solo el fix de seguridad (`api/_admin.js`, `create-invoice.js`, `invoice-log.js`, `admin-facturas/*`) si se quiere cerrar la exposición antes del resto. Requiere `ADMIN_API_TOKEN` ya cargado.
+1. **Urgente y separable**: desplegar primero el PR de seguridad independiente, con `ADMIN_API_TOKEN` ya cargado.
 2. Deploy Preview de la rama (Vercel lo genera por PR): verificar landing, checkout contra **sandbox** (`PAYPAL_ENV=sandbox` solo en Preview) y webhook sandbox.
 3. Merge a `main` → producción.
 4. Post‑deploy (solo lectura): `POST /api/invoice-log` sin token ⇒ 401; landing 200; aviso de cookies; consola sin errores.

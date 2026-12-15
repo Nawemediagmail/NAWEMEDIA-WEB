@@ -3,8 +3,8 @@
 Ordenadas por impacto sobre el lanzamiento. Ninguna fue decidida por el agente.
 
 ## A. Bloquean el lanzamiento (GO/NO‑GO)
-1. **Autorizar el despliegue urgente del fix de seguridad** de `/api/invoice-log` y `/api/create-invoice` (hoy abiertos en producción con PayPal `live`). Requiere antes crear `ADMIN_API_TOKEN` en Vercel; sin él, el admin queda en 503 (falla cerrado).
-   - Recomendación adicional: revisar en PayPal las facturas emitidas recientemente por si hubo emisión no autorizada, y evaluar si los 24 registros expuestos (nombres/emails) requieren aviso a los afectados.
+1. **Autorizar el despliegue urgente del PR de seguridad independiente** (requiere antes `ADMIN_API_TOKEN` en Vercel).
+   - Revisión de facturas y datos potencialmente afectados: ver informe privado entregado a dirección.
 2. **Términos y Condiciones**: el checkout enlaza a `/#faq`, que no los contiene. Hace falta el texto (alcance, plazos, renovación de dominio/alojamiento tras el 1er año, reembolsos, propiedad del contenido, uso del material del cliente). El agente no inventa condiciones.
 3. **Registro del webhook de PayPal** + `PAYPAL_WEBHOOK_ID`; sin él "pago confirmado" no existe.
 4. **Prueba end‑to‑end en sandbox de PayPal** (factura sandbox enviada y pagada) antes de gastar en anuncios.

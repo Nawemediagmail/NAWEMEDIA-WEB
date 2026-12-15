@@ -17,11 +17,16 @@ function isRateLimited(ip) {
   return record.count > MAX_ATTEMPTS;
 }
 
+const { requireAdmin } = require('./_admin');
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Método no permitido' });
     return;
   }
+
+  // Uso interno: requiere token de administración (falla cerrado si no está configurado).
+  if (!requireAdmin(req, res)) return;
 
   const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
   if (isRateLimited(ip)) {
@@ -42,7 +47,8 @@ module.exports = async (req, res) => {
     const listResp = await fetch(`${base}/keys?prefix=inv%3A&limit=1000`, { headers });
     if (!listResp.ok) {
       const errText = await listResp.text();
-      res.status(502).json({ error: `No se pudo leer el historial: ${errText}` });
+      console.error('No se pudo leer el historial:', errText);
+      res.status(502).json({ error: 'No se pudo leer el historial.' });
       return;
     }
     const listData = await listResp.json();

@@ -3,21 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Press Kit Web — Revisión y Pago | NAWEMEDIA</title>
-<meta name="description" content="Revisá qué incluye tu Press Kit Web, elegí los servicios adicionales y recibí la factura de pago por email para arrancar.">
+<title>Electronic Press Kit — Revisión y Pago | NAWEMEDIA</title>
+<meta name="description" content="Revisá qué incluye tu Electronic Press Kit, elegí los servicios adicionales y recibí la factura de pago por email para arrancar.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/colors_and_type.css">
 
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-7KXMLDBHQF"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-7KXMLDBHQF');
-</script>
+<script src="/assets/nw-analytics.js" defer></script>
 
 <style>
   * { box-sizing: border-box; }
@@ -240,7 +234,7 @@
   }
 </style>
 </head>
-<body>
+<body data-epk-checkout>
 
 <div class="bg-texture"></div>
 
@@ -254,8 +248,8 @@
   </div>
 
   <div class="header">
-    <div class="kicker">Press Kit Web · Revisión y Pago</div>
-    <h1 class="title">Tu Press Kit Web</h1>
+    <div class="kicker">Electronic Press Kit · Revisión y Pago</div>
+    <h1 class="title">Tu Electronic Press Kit</h1>
     <p class="subtitle">Revisá qué incluye tu página, sumá los servicios que necesites y completá tus datos. Te enviamos la factura de pago a tu email para arrancar de inmediato.</p>
   </div>
 
@@ -370,21 +364,21 @@
 
     <div class="trust-note">
       <span>Pago 100% seguro emitido vía</span>
-      <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal">
+      <img src="/assets/paypal.svg" alt="PayPal">
     </div>
 
     <button type="submit" class="btn-submit" id="btn-submit" disabled>Generar y Enviar Factura</button>
     <p class="status-msg" id="status-msg"></p>
 
-    <span class="footer-text">Al solicitar la factura aceptás nuestros <a href="https://www.nawemedia.com/#faq">Términos y Condiciones</a>. Ningún cobro se realiza en esta pantalla: la factura de PayPal llega a tu email y vos decidís cuándo pagarla.</span>
+    <span class="footer-text">Al solicitar la factura aceptás nuestros <a href="https://www.nawemedia.com/#faq">Términos y Condiciones</a>. Usamos tus datos solo para emitir la factura y coordinar tu proyecto (<a href="/privacidad/">Privacidad</a>). Ningún cobro se realiza en esta pantalla: la factura de PayPal llega a tu email y vos decidís cuándo pagarla.</span>
   </form>
 </div>
 
 <div class="modal-overlay" id="success-modal">
   <div class="modal-content">
-    <span class="modal-icon">🎉</span>
-    <h3 class="modal-title">¡Gracias por tu Compra!</h3>
-    <p class="modal-text" id="modal-text">Te enviamos la factura de PayPal a tu email para completar el pago cuando quieras. Al presionar OK vas a ser redirigido automáticamente al portal de onboarding para cargar todos los datos de tu Press Kit.</p>
+    <span class="modal-icon">📨</span>
+    <h3 class="modal-title">¡Factura enviada!</h3>
+    <p class="modal-text" id="modal-text">Te enviamos la factura de PayPal a tu email. Todavía no se realizó ningún cobro: el pago se completa cuando pagás la factura. Al presionar OK pasás al portal de onboarding para cargar los datos de tu Electronic Press Kit.</p>
     <div class="modal-actions">
       <button type="button" class="modal-btn-primary" id="modal-ok">OK, Continuar →</button>
       <a class="modal-btn-secondary" id="modal-invoice" href="#" target="_blank" rel="noopener">Ver Factura de PayPal</a>
@@ -392,129 +386,6 @@
   </div>
 </div>
 
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const API = '/api/press-kit-payment';
-    const basePrice = 120;
-    const checkboxes = document.querySelectorAll('.addon-checkbox');
-    const promo1 = document.getElementById('addon-promo1');
-    const promo3 = document.getElementById('addon-promo3');
-    const totalPriceEl = document.getElementById('total-price');
-    const formInputs = document.querySelectorAll('.form-required');
-    const submitBtn = document.getElementById('btn-submit');
-    const statusMsg = document.getElementById('status-msg');
-    const form = document.getElementById('checkout-form');
-    const modal = document.getElementById('success-modal');
-    const modalInvoiceLink = document.getElementById('modal-invoice');
-    const modalOkBtn = document.getElementById('modal-ok');
-    const ONBOARDING_URL = 'https://www.nawemedia.com/press-kit-web_formulario-DJ';
-
-    modalOkBtn.addEventListener('click', () => {
-      window.location.href = ONBOARDING_URL;
-    });
-
-    const STORAGE_KEYS = ['addon-ext2y', 'addon-promo1', 'addon-promo3', 'addon-imgpro', 'dj-name', 'dj-email', 'dj-phone'];
-
-    const promoOption1 = document.getElementById('promo-option-1');
-    const promoOption3 = document.getElementById('promo-option-3');
-
-    const syncPromoOptions = () => {
-      promoOption1.classList.toggle('is-checked', promo1.checked);
-      promoOption3.classList.toggle('is-checked', promo3.checked);
-    };
-
-    const loadState = () => {
-      checkboxes.forEach((cb) => {
-        const saved = localStorage.getItem(cb.id);
-        if (saved !== null) cb.checked = saved === 'true';
-      });
-      formInputs.forEach((input) => {
-        const saved = localStorage.getItem(input.id);
-        if (saved) input.value = saved;
-      });
-      calculateTotal();
-      syncPromoOptions();
-      validateForm();
-    };
-
-    const calculateTotal = () => {
-      let currentTotal = basePrice;
-      checkboxes.forEach((cb) => {
-        if (cb.checked) currentTotal += parseInt(cb.getAttribute('data-price'), 10);
-        localStorage.setItem(cb.id, cb.checked);
-      });
-      totalPriceEl.textContent = 'u$s ' + currentTotal;
-    };
-
-    checkboxes.forEach((box) => {
-      box.addEventListener('change', (e) => {
-        if (e.target.id === 'addon-promo1' && e.target.checked) promo3.checked = false;
-        if (e.target.id === 'addon-promo3' && e.target.checked) promo1.checked = false;
-        syncPromoOptions();
-        calculateTotal();
-      });
-    });
-
-    const setStatus = (text, isError) => {
-      statusMsg.textContent = text;
-      statusMsg.className = 'status-msg' + (isError ? ' error' : '');
-    };
-
-    const validateForm = () => {
-      let isValid = true;
-      formInputs.forEach((input) => {
-        if (!input.value.trim() || (input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value))) {
-          isValid = false;
-        }
-        localStorage.setItem(input.id, input.value);
-      });
-      submitBtn.disabled = !isValid;
-    };
-
-    formInputs.forEach((input) => input.addEventListener('input', validateForm));
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-
-      const djName = document.getElementById('dj-name').value.trim();
-      const clientEmail = document.getElementById('dj-email').value.trim();
-      const addons = Array.from(checkboxes).filter((cb) => cb.checked).map((cb) => cb.getAttribute('data-key'));
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Generando…';
-      setStatus('Generando tu factura de PayPal…', false);
-
-      fetch(API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ djName, clientEmail, addons }),
-      })
-        .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
-        .then((res) => {
-          if (!res.ok || !res.data.ok) {
-            throw new Error((res.data && res.data.error) || 'No se pudo generar la factura.');
-          }
-          setStatus('¡Listo! Factura enviada a tu email.', false);
-          if (res.data.recipientViewUrl) {
-            modalInvoiceLink.href = res.data.recipientViewUrl;
-            modalInvoiceLink.style.display = 'block';
-          } else {
-            modalInvoiceLink.style.display = 'none';
-          }
-          modal.classList.add('active');
-          STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
-          submitBtn.textContent = 'Generar y Enviar Factura';
-          submitBtn.disabled = false;
-        })
-        .catch((err) => {
-          setStatus('Error: ' + err.message, true);
-          submitBtn.textContent = 'Generar y Enviar Factura';
-          submitBtn.disabled = false;
-        });
-    });
-
-    loadState();
-  });
-</script>
+<script src="/assets/epk-checkout.js"></script>
 </body>
 </html>

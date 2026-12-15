@@ -1,5 +1,5 @@
 // Service worker mínimo: cache-first solo del shell de /admin-facturas
-const CACHE_NAME = 'nawemedia-facturas-v1';
+const CACHE_NAME = 'nawemedia-facturas-v2';
 const SHELL_URLS = [
   '/admin-facturas/index.html',
   '/admin-facturas/manifest.json',

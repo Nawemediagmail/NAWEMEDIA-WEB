@@ -186,7 +186,7 @@
     {
       "name": "[desktop] payload: addons, requestId, UTM, consentimiento",
       "ok": true,
-      "detail": "{\"a\":[\"ext2y\",\"promo3\",\"imgpro\"],\"r\":\"6db6b5f4-b3b4-4909-a121-2a886585fd2f\",\"u\":{\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\"}}"
+      "detail": "{\"a\":[\"ext2y\",\"promo3\",\"imgpro\"],\"r\":\"faa9a5e5-49d2-405f-8289-5a1152ae238c\",\"u\":{\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\"}}"
     },
     {
       "name": "[desktop] payload NO trae precios ni totales",
@@ -436,7 +436,7 @@
     {
       "name": "[mobile] payload: addons, requestId, UTM, consentimiento",
       "ok": true,
-      "detail": "{\"a\":[\"ext2y\",\"promo3\",\"imgpro\"],\"r\":\"4ff8f76b-7a5f-4f49-bd67-5b9d90fad5a2\",\"u\":{\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\"}}"
+      "detail": "{\"a\":[\"ext2y\",\"promo3\",\"imgpro\"],\"r\":\"b11af148-2ce7-4cc5-8245-b8be2b695c99\",\"u\":{\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\"}}"
     },
     {
       "name": "[mobile] payload NO trae precios ni totales",

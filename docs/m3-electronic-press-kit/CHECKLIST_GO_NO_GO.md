@@ -7,7 +7,7 @@ Leyenda: ✅ verificado · 🟡 listo en rama, pendiente de despliegue/credencia
 ## A. Seguridad y facturación
 | # | Ítem | Estado |
 |---|---|---|
-| A1 | APIs administrativas de facturación protegidas | 🟡 **Desplegado en producción (PR #66, 2026‑12‑15) y verificado: ambos endpoints responden 503 «no configurado» (falla cerrado, sin acceso ni llamadas externas).** ❌ Falta cargar `ADMIN_API_TOKEN` para reactivar el admin y comprobar el 401 con token incorrecto y el acceso autorizado |
+| A1 | APIs administrativas de facturación protegidas | 🟡 **Verificado en producción (commit `da58c23`, 2026‑12‑16): `/api/invoice-log` y `/api/create-invoice` responden 401 sin token, con token inválido y con `Authorization: Bearer`; GET → 405; sin `WWW-Authenticate`.** ❌ Pendiente: prueba de autenticación válida con el token real (la ejecuta dirección con `verificar-admin.sh`, sin compartir el token) |
 | A2 | Teléfono llega al registro interno (no a PayPal ni analítica) | ✅ (tests) · 🟡 despliegue |
 | A3 | Solicitud de factura ≠ pago (UI, estados e historial lo distinguen) | ✅ |
 | A4 | Pago confirmado solo por webhook firmado de PayPal | 🟡 código listo · ❌ registrar webhook + `PAYPAL_WEBHOOK_ID` |
@@ -52,7 +52,7 @@ Leyenda: ✅ verificado · 🟡 listo en rama, pendiente de despliegue/credencia
 | D6 | Conversiones definidas en las plataformas | ❌ |
 
 ## E. Orden sugerido para pasar a GO
-1. ~~Desplegar fix de seguridad (A1)~~ hecho (PR #66). Pendiente: cargar `ADMIN_API_TOKEN` y verificar 401/acceso autorizado; revisar facturas (A7).
+1. ~~Desplegar fix de seguridad (A1)~~ hecho (PR #66). `ADMIN_API_TOKEN` cargado y 401 verificado en producción. Pendiente: prueba de autenticación válida; revisar facturas (A7).
 2. Redactar T&C (B1) y confirmar privacidad/consentimiento (B2–B3).
 3. Deploy Preview + prueba sandbox completa (A4–A6).
 4. Cargar IDs/tokens de Meta y GA4 y verificar eventos (D3–D6).

@@ -257,6 +257,38 @@ const events = (layer) => layer.filter((a) => a[0] === 'event').map((a) => ({ na
     await ctx.close();
   }
 
+  // ---------- Aislamiento de medición: solo el dominio de producción carga GA4/Meta ----------
+  {
+    const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.ico': 'image/x-icon' };
+    const SITIO = path.join(__dirname, '..', '..', 'sitio');
+    async function providerRequests(host) {
+      const ctx = await browser.newContext({ viewport: PROFILES.desktop.viewport });
+      const page = await ctx.newPage();
+      const hits = [];
+      await page.route('**/*', (route) => {
+        const u = new URL(route.request().url());
+        if (/googletagmanager\.com|google-analytics\.com|facebook\.net|facebook\.com/.test(u.hostname)) { hits.push(u.hostname); return route.abort(); }
+        if (u.hostname !== host) return route.abort();
+        let f = path.join(SITIO, decodeURIComponent(u.pathname)); if (u.pathname.endsWith('/')) f = path.join(f, 'index.html');
+        if (!f.startsWith(SITIO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '' });
+        return route.fulfill({ status: 200, contentType: MIME[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+      });
+      await page.goto(`https://${host}/electronic-press-kit/`, { waitUntil: 'load' });
+      await page.waitForTimeout(800);
+      const layer = await dl(page);
+      await ctx.close();
+      return { hits, hasEvents: layer.length > 0 };
+    }
+    for (const host of ['www.nawemedia.com', 'nawemedia.com']) {
+      const r = await providerRequests(host);
+      check(`[medición] ${host}: SÍ carga GA4 (producción intacta)`, r.hits.some((h) => /googletagmanager/.test(h)), r.hits.join(','));
+    }
+    for (const host of ['nawemedia-web-git-preview-x.vercel.app', 'localhost', 'staging.example.com']) {
+      const r = await providerRequests(host);
+      check(`[medición] ${host}: NO envía nada a GA4/Meta (aislado)`, r.hits.length === 0 && r.hasEvents, `requests a proveedores: ${r.hits.length}; dataLayer activo: ${r.hasEvents}`);
+    }
+  }
+
   await browser.close();
   const failed = results.filter((r) => !r.ok);
   fs.writeFileSync(path.join(OUT, '..', 'resultados-e2e.json'), JSON.stringify({ base: BASE, total: results.length, failed: failed.length, results }, null, 2));

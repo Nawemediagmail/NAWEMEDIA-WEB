@@ -11,6 +11,11 @@
 
   var GA_ID = 'G-7KXMLDBHQF';
   var META_PIXEL_ID = ''; // PENDIENTE: ID de Meta Pixel (no existe aún). Vacío = Pixel desactivado.
+  // Aislamiento de medición: los proveedores (GA4 / Meta) solo se cargan en el dominio de producción.
+  // Previews de Vercel, localhost y entornos de prueba NO envían nada a las propiedades reales; los
+  // eventos siguen registrándose en dataLayer para poder probarlos.
+  var PROD_HOSTS = ['www.nawemedia.com', 'nawemedia.com'];
+  var IS_PROD_HOST = PROD_HOSTS.indexOf(String(window.location.hostname).toLowerCase()) !== -1;
   var CONSENT_KEY = 'nw_consent_v1';
   var UTM_KEY = 'nw_utm';
   var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
@@ -58,7 +63,7 @@
   // ---------- carga de proveedores ----------
   var gaLoaded = false;
   function loadGA() {
-    if (gaLoaded) return; gaLoaded = true;
+    if (gaLoaded || !IS_PROD_HOST) return; gaLoaded = true;
     var s = document.createElement('script');
     s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
     document.head.appendChild(s);
@@ -68,7 +73,7 @@
 
   var pixelLoaded = false;
   function loadPixel() {
-    if (pixelLoaded || !META_PIXEL_ID || !granted) return; pixelLoaded = true;
+    if (pixelLoaded || !IS_PROD_HOST || !META_PIXEL_ID || !granted) return; pixelLoaded = true;
     /* eslint-disable */
     !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s) }(w, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
     /* eslint-enable */

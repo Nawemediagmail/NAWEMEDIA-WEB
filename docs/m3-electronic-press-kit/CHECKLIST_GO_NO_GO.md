@@ -26,7 +26,7 @@ Leyenda: ✅ verificado · 🟡 listo en rama, pendiente de despliegue/credencia
 | B2 | Política de privacidad actualizada (checkout, teléfono, cookies/analítica) | 🟡 borrador en rama · requiere revisión legal |
 | B3 | Consentimiento (opt‑in, Consent Mode v2) | ✅ implementado · decisión de política pendiente |
 | B4 | Sin datos personales en el navegador | ✅ |
-| B5 | Retención de datos definida | 🟡 **Base aprobada por dirección (2026‑12‑16):** datos personales operativos 12 meses; datos operativos no personales 24 meses; minimización; no persistir enlaces de factura; rotación periódica del token administrativo; documentación contable conservada aparte. ❌ Pendiente de implementación (cambios de código y purga de históricos: no autorizados aún) y de validación legal/contable |
+| B5 | Retención de datos definida | 🟡 **Base aprobada por dirección (2026‑12‑16):** datos personales operativos 12 meses; datos operativos no personales 24 meses; minimización; no persistir enlaces de factura; rotación periódica del token administrativo; documentación contable conservada aparte. 🟡 Implementación para registros nuevos **preparada en PR #68 (draft, sin desplegar)**: TTL 12/24 meses, sin persistir enlaces de factura, pruebas anti-regresión de auth admin. ❌ Pendiente: aprobar/desplegar #68, purga de históricos (no autorizada; evidencia preservada) y validación legal/contable. Al desplegar #65, `press-kit-payment.js`, `_kv.js` y el webhook deben adaptarse al helper de retención (el webhook debe conservar el TTL al reescribir) |
 | B6 | Autorización escrita de uso publicitario de Tamara Lastra y DJ B‑SIDE (y del resto del portfolio) | ❌ sin evidencia |
 
 ## C. Landing y videos

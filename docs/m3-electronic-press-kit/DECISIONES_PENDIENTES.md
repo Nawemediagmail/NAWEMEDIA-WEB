@@ -3,7 +3,7 @@
 Ordenadas por impacto sobre el lanzamiento. Ninguna fue decidida por el agente.
 
 ## A. Bloquean el lanzamiento (GO/NO‑GO)
-1. **Autorizar el despliegue urgente del PR de seguridad independiente** (requiere antes `ADMIN_API_TOKEN` en Vercel).
+1. ~~Autorizar el despliegue urgente del PR de seguridad independiente~~ — **hecho y verificado en producción** (PR #66; `ADMIN_API_TOKEN` cargado).
    - Revisión de facturas y datos potencialmente afectados: ver informe privado entregado a dirección.
 2. **Términos y Condiciones**: el checkout enlaza a `/#faq`, que no los contiene. Hace falta el texto (alcance, plazos, renovación de dominio/alojamiento tras el 1er año, reembolsos, propiedad del contenido, uso del material del cliente). El agente no inventa condiciones.
 3. **Registro del webhook de PayPal** + `PAYPAL_WEBHOOK_ID`; sin él "pago confirmado" no existe.
@@ -20,7 +20,7 @@ Ordenadas por impacto sobre el lanzamiento. Ninguna fue decidida por el agente.
 10. **Alcance real del paquete frente a las funciones que se ven en los casos** (bio en 3 idiomas, filtros de galería, visor, menú móvil): la landing las muestra como "capturas reales" y aclara que pueden variar; confirmar cuáles incluye el paquete de u$s 120 para poder prometerlas.
 11. **Texto "Desde u$s 120"**: usa el precio vigente; no se modificaron precios ni plazos (Día 1–3 / 4–7). Confirmar que pueden mantenerse durante la campaña.
 12. Moneda: facturación en USD para público mayormente argentino/latinoamericano. Decidir si se ofrecen otras monedas/medios de pago (hoy solo factura PayPal).
-13. **Retención de datos**: los registros en Cloudflare KV no caducan. Definir plazo (propuesta: conservar mientras dure la relación comercial + obligaciones contables).
+13. **Retención de datos** — *base aprobada el 2026‑12‑16*: datos personales operativos 12 meses; datos operativos no personales 24 meses; minimización; no persistir enlaces de factura; rotación periódica del token administrativo; documentación contable conservada aparte. Pendiente: implementación (TTL en entradas nuevas y dejar de guardar el enlace de factura) y purga de históricos — requieren autorización específica y deben resolverse **antes** de desplegar este PR, que agrega teléfono y UTM al registro.
 14. **Portal de onboarding** (repo `nawemedia-onboarding`): muestra "EPK STUDIO / EPK profesional". Renombrar a Electronic Press Kit requiere trabajar en ese repo (no accesible en esta sesión).
 15. **Master 2160×3840** del showreel: no entregado (solo se pidió 1080×1920). ¿Se necesita?
 16. **Audio de los videos**: sintético original, no auditado de oído por el agente; revisión humana recomendada antes de pautar.

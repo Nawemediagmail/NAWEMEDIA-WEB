@@ -7,15 +7,17 @@ Leyenda: ✅ verificado · 🟡 listo en rama, pendiente de despliegue/credencia
 ## A. Seguridad y facturación
 | # | Ítem | Estado |
 |---|---|---|
-| A1 | APIs administrativas de facturación protegidas | ✅ **Verificado en producción (commit `da58c23`, 2026‑12‑16):** `/api/invoice-log` y `/api/create-invoice` responden 401 sin token, con token inválido y con `Authorization: Bearer`; con el token real (prueba ejecutada por dirección con `verificar-admin.sh`, sin compartir el token) `create-invoice` → 400 de validación (sin emitir factura) e `invoice-log` → 200. Falta solo la revisión de facturas desde 2026‑09‑16 (A7) |
+| A1 | APIs administrativas de facturación protegidas | ✅ **Verificado en producción (commit `da58c23`, 2026‑12‑16):** `/api/invoice-log` y `/api/create-invoice` responden 401 sin token, con token inválido y con `Authorization: Bearer`; con el token real (prueba ejecutada por dirección con `verificar-admin.sh`, sin compartir el token) `create-invoice` → 400 de validación (sin emitir factura) e `invoice-log` → 200. Falta solo la revisión de facturas desde 2026‑09‑16 (A7) · Re‑verificado el 2026‑12‑16 sobre el despliegue vigente (`dpl_6mwu2Lq9…`, commit `da58c23`): 401 sin token y con token inválido, 405 en GET, checkout público y rutas existentes sin regresiones |
 | A2 | Teléfono llega al registro interno (no a PayPal ni analítica) | ✅ (tests) · 🟡 despliegue |
 | A3 | Solicitud de factura ≠ pago (UI, estados e historial lo distinguen) | ✅ |
 | A4 | Pago confirmado solo por webhook firmado de PayPal | 🟡 código listo · ❌ registrar webhook + `PAYPAL_WEBHOOK_ID` |
 | A5 | Prueba E2E en **sandbox de PayPal** (crear, enviar, pagar, webhook) | ❌ no realizada (sin credenciales sandbox) |
 | A6 | Recepción de correos de PayPal | ⚪ |
-| A7 | Revisión de facturas emitidas en PayPal y del período de exposición (informe privado) | ❌ decisión de dirección |
+| A7 | Revisión de facturas emitidas en PayPal y del período de exposición (informe privado) | 🟡 procedimiento de solo lectura preparado (script + checklist privados) · ❌ pendiente de ejecución por dirección |
 | A8 | Idempotencia, errores genéricos, XSS del admin | ✅ |
 | A9 | Rate limit adecuado para tráfico pago | ❌ (en memoria; ver D17) |
+| A10 | Repositorio de código privado | ❌ autorizado con condiciones (plan de GitHub, integración con Vercel, Actions, dependencias externas, sin costos nuevos); verificación previa pendiente |
+| A11 | Variable de entorno obsoleta del admin de facturas eliminada | ❌ autorizada tras confirmar que no hay dependencias ni configuración compartida; pendiente de verificación en Vercel (sin permiso de lectura desde la sesión de ingeniería) |
 
 ## B. Legal y datos
 | # | Ítem | Estado |
@@ -24,7 +26,7 @@ Leyenda: ✅ verificado · 🟡 listo en rama, pendiente de despliegue/credencia
 | B2 | Política de privacidad actualizada (checkout, teléfono, cookies/analítica) | 🟡 borrador en rama · requiere revisión legal |
 | B3 | Consentimiento (opt‑in, Consent Mode v2) | ✅ implementado · decisión de política pendiente |
 | B4 | Sin datos personales en el navegador | ✅ |
-| B5 | Retención de datos definida | ❌ decisión |
+| B5 | Retención de datos definida | 🟡 **Base aprobada por dirección (2026‑12‑16):** datos personales operativos 12 meses; datos operativos no personales 24 meses; minimización; no persistir enlaces de factura; rotación periódica del token administrativo; documentación contable conservada aparte. ❌ Pendiente de implementación (cambios de código y purga de históricos: no autorizados aún) y de validación legal/contable |
 | B6 | Autorización escrita de uso publicitario de Tamara Lastra y DJ B‑SIDE (y del resto del portfolio) | ❌ sin evidencia |
 
 ## C. Landing y videos

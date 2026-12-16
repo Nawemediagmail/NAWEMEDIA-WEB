@@ -1,10 +1,16 @@
 // Función serverless pública: genera y envía una factura real de PayPal (Invoicing API v2)
-// para el Press Kit Web y devuelve el link de la factura para pagarla.
-// Reutiliza las mismas variables de entorno que generate-payment.js / create-invoice.js en Vercel:
-// PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_ENV ("sandbox" o "live")
+// para el Electronic Press Kit y devuelve el link de la factura para pagarla.
+// Variables de entorno (las mismas que create-invoice.js / generate-payment.js en Vercel):
+// PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_ENV ("sandbox" o "live").
 // No pide contraseña porque lo dispara el propio cliente: los precios de cada ítem
 // están fijos acá (no llegan desde el request) para que no se puedan alterar. El
 // cliente solo elige qué ítems opcionales sumar, no su precio.
+//
+// Estados del pedido (se guardan en el log interno de Cloudflare KV):
+//   payment_pending  → la factura fue creada y enviada por PayPal; NO hay pago.
+//   paid             → lo fija únicamente /api/paypal-webhook cuando PayPal confirma el pago.
+// El teléfono es obligatorio en el formulario y se guarda SOLO en el log interno (junto
+// con el email), para el onboarding y el contacto. No se envía a PayPal ni a analítica.
 
 const attempts = new Map();
 const MAX_ATTEMPTS = 5;
@@ -22,7 +28,7 @@ function isRateLimited(ip) {
 }
 
 const BASE_ITEM = {
-  name: 'Press Kit Web — Diseño Completo',
+  name: 'Electronic Press Kit — Diseño Completo',
   description: 'Sitio interactivo con reproductores, biografía, fotos y contacto. Incluye dominio propio y 1 año de alojamiento online.',
   unitPrice: 120,
 };
@@ -50,6 +56,7 @@ const ADDONS = {
   },
 };
 
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 const { logInvoice } = require('./_retention'); // log en KV con retención (ver _retention.js)
 
 function paypalBase() {
@@ -69,13 +76,46 @@ async function getAccessToken() {
     },
     body: 'grant_type=client_credentials',
   });
-  if (!resp.ok) throw new Error(`No se pudo autenticar con PayPal (${resp.status}): ${await resp.text()}`);
+  if (!resp.ok) throw new Error(`No se pudo autenticar con PayPal (${resp.status})`);
   const data = await resp.json();
   return data.access_token;
 }
 
 function isValidEmail(email) {
-  return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return typeof email === 'string' && email.length <= 254 && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email);
+}
+
+// Teléfono: se conserva tal cual lo escribe la persona (solo dígitos, +, espacios, guiones y paréntesis),
+// y debe tener entre 8 y 15 dígitos (E.164).
+function normalizePhone(phone) {
+  if (typeof phone !== 'string') return null;
+  const cleaned = phone.trim();
+  if (!/^[0-9+()\-.\s]{6,32}$/.test(cleaned)) return null;
+  const digits = cleaned.replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15) return null;
+  return cleaned.replace(/\s+/g, ' ');
+}
+
+function cleanName(name) {
+  // eslint-disable-next-line no-control-regex
+  return String(name || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 100);
+}
+
+function pickUtm(utm) {
+  const out = {};
+  if (utm && typeof utm === 'object') {
+    for (const k of UTM_KEYS) {
+      if (typeof utm[k] === 'string' && utm[k]) out[k] = utm[k].replace(/[^\w\-.~%+ ]/g, '').slice(0, 100);
+    }
+  }
+  return out;
+}
+
+async function paypalJson(url, token, opts = {}) {
+  return fetch(url, {
+    ...opts,
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  });
 }
 
 module.exports = async (req, res) => {
@@ -91,20 +131,30 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const { djName, clientEmail, addons } = body || {};
+    let body = req.body;
+    if (typeof body === 'string') {
+      try { body = JSON.parse(body); } catch (_) { body = null; }
+    }
+    const { clientEmail, phone, addons, requestId, utm, consentAds, gaClientId } = body || {};
+    const djName = cleanName(body && body.djName);
 
+    if (!djName) {
+      res.status(400).json({ error: 'Ingresá tu nombre artístico' });
+      return;
+    }
     if (!isValidEmail(clientEmail)) {
       res.status(400).json({ error: 'Ingresá un email válido' });
       return;
     }
-
-    if (!djName || !String(djName).trim()) {
-      res.status(400).json({ error: 'Ingresá tu nombre artístico' });
+    const cleanPhone = normalizePhone(phone);
+    if (!cleanPhone) {
+      res.status(400).json({ error: 'Ingresá un teléfono / WhatsApp válido (8 a 15 dígitos, con código de país)' });
       return;
     }
 
-    const selected = Array.isArray(addons) ? addons.filter((a) => Object.prototype.hasOwnProperty.call(ADDONS, a)) : [];
+    const selected = Array.isArray(addons)
+      ? [...new Set(addons.filter((a) => Object.prototype.hasOwnProperty.call(ADDONS, a)))]
+      : [];
     if (selected.includes('promo1') && selected.includes('promo3')) {
       res.status(400).json({ error: 'Elegí el servicio de promoción de 1 mes o de 3 meses, no ambos' });
       return;
@@ -119,13 +169,13 @@ module.exports = async (req, res) => {
     const invoicePayload = {
       detail: {
         currency_code: 'USD',
-        note: `Press Kit Web · ${djName}`,
+        note: `Electronic Press Kit · ${djName}`,
       },
       primary_recipients: [
         {
           billing_info: {
             email_address: clientEmail,
-            name: { full_name: String(djName).trim() },
+            name: { full_name: djName },
           },
         },
       ],
@@ -137,74 +187,85 @@ module.exports = async (req, res) => {
       })),
     };
 
-    const createResp = await fetch(`${base}/v2/invoicing/invoices`, {
+    // Idempotencia: si el navegador reintenta con el mismo requestId, PayPal devuelve la misma factura.
+    const idem = typeof requestId === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(requestId)
+      ? { 'PayPal-Request-Id': `epk-${requestId}` } : {};
+
+    const createResp = await paypalJson(`${base}/v2/invoicing/invoices`, token, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
+      headers: idem,
       body: JSON.stringify(invoicePayload),
     });
 
     if (!createResp.ok) {
-      const errText = await createResp.text();
-      res.status(502).json({ error: `PayPal rechazó la creación de la factura: ${errText}` });
+      console.error('PayPal rechazó la creación de la factura:', createResp.status, await createResp.text());
+      res.status(502).json({ error: 'No pudimos generar la factura. Revisá los datos o escribinos por WhatsApp.' });
       return;
     }
 
     const created = await createResp.json();
-    const invoiceHref = created.href || '';
-    const invoiceId = invoiceHref.split('/').pop();
+    const invoiceId = String(created.href || '').split('/').pop();
 
-    const sendResp = await fetch(`${base}/v2/invoicing/invoices/${invoiceId}/send`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ send_to_recipient: true }),
-    });
+    // Solo se envía si sigue en borrador (evita error al reintentar con el mismo requestId).
+    let details = null;
+    try {
+      const d = await paypalJson(`${base}/v2/invoicing/invoices/${invoiceId}`, token);
+      if (d.ok) details = await d.json();
+    } catch (_) { /* se informa más abajo si no se puede enviar */ }
 
-    if (!sendResp.ok) {
-      const errText = await sendResp.text();
-      res.status(502).json({ error: `La factura se creó (ID ${invoiceId}) pero no se pudo enviar: ${errText}` });
-      return;
+    if (!details || details.status === 'DRAFT') {
+      const sendResp = await paypalJson(`${base}/v2/invoicing/invoices/${invoiceId}/send`, token, {
+        method: 'POST',
+        body: JSON.stringify({ send_to_recipient: true }),
+      });
+      if (!sendResp.ok) {
+        console.error('Factura creada pero no enviada:', invoiceId, sendResp.status, await sendResp.text());
+        res.status(502).json({ error: `La factura se creó (ID ${invoiceId}) pero no se pudo enviar. Escribinos por WhatsApp y la resolvemos.` });
+        return;
+      }
+      try {
+        const d2 = await paypalJson(`${base}/v2/invoicing/invoices/${invoiceId}`, token);
+        if (d2.ok) details = await d2.json();
+      } catch (_) { /* no crítico */ }
     }
 
-    let recipientViewUrl = null;
-    try {
-      const detailsResp = await fetch(`${base}/v2/invoicing/invoices/${invoiceId}`, {
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
-      if (detailsResp.ok) {
-        const details = await detailsResp.json();
-        recipientViewUrl = details?.detail?.metadata?.recipient_view_url || null;
-      }
-    } catch (_) { /* no crítico */ }
-
+    const recipientViewUrl = details?.detail?.metadata?.recipient_view_url || null;
     const env = process.env.PAYPAL_ENV === 'live' ? 'live' : 'sandbox';
+    const now = new Date().toISOString();
 
+    // Log interno (Cloudflare KV) con política de retención (_retention.js): registro personal 12 meses
+    // (acá —y solo acá— se guarda el teléfono) + registro operativo 24 meses. No persiste recipientViewUrl.
+    // Nunca lanza: un fallo del registro no afecta ni duplica la factura ya creada y enviada.
     await logInvoice({
       invoiceId,
       env,
       source: 'press-kit-web',
+      status: 'payment_pending',
       djName,
       clientEmail,
+      phone: cleanPhone,
       currency: 'USD',
       addons: selected,
       total: Number(total.toFixed(2)),
       recipientViewUrl,
-      createdAt: new Date().toISOString(),
+      utm: pickUtm(utm),
+      consentAds: consentAds === true,
+      gaClientId: consentAds === true && typeof gaClientId === 'string' && /^[\d.]{3,40}$/.test(gaClientId) ? gaClientId : null,
+      createdAt: now,
     });
 
     res.status(200).json({
       ok: true,
       invoiceId,
       env,
+      status: 'payment_pending',
       total: Number(total.toFixed(2)),
       recipientViewUrl,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Error inesperado' });
+    console.error('press-kit-payment:', err && err.message);
+    res.status(500).json({ error: 'Error inesperado. Probá de nuevo o escribinos por WhatsApp.' });
   }
 };
+
+module.exports._internals = { normalizePhone, isValidEmail, cleanName, pickUtm, ADDONS, BASE_ITEM };

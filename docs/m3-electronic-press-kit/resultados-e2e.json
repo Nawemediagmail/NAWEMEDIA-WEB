@@ -1,0 +1,552 @@
+{
+  "base": "http://localhost:8123",
+  "total": 109,
+  "failed": 0,
+  "results": [
+    {
+      "name": "[desktop] H1 = \"Electronic Press Kit\"",
+      "ok": true,
+      "detail": "ElectronicPress Kit"
+    },
+    {
+      "name": "[desktop] subtítulo y claim presentes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] CTA principal visible sin scroll",
+      "ok": true,
+      "detail": "{\"top\":482.265625,\"bottom\":534.265625,\"h\":900}"
+    },
+    {
+      "name": "[desktop] sin desborde horizontal",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "[desktop] imágenes cargan (17)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] sin overflow en tarjetas internas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] sin errores JS/consola",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] sin recursos propios/externos rotos (4xx/5xx o fallidos)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] anclas internas resuelven",
+      "ok": true,
+      "detail": "#contratar,#contratar,#contratar"
+    },
+    {
+      "name": "[desktop] WhatsApp apunta a wa.me/5491176138306",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] showreel: controls/playsinline/preload=none/poster",
+      "ok": true,
+      "detail": "{\"poster\":\"/assets/electronic-press-kit/showreel-30s-poster.jpg\",\"src\":\"/assets/electronic-press-kit/showreel-30s.mp4\",\"controls\":true,\"playsinline\":true,\"preload\":\"none\"}"
+    },
+    {
+      "name": "[desktop] Consent Mode: todo denegado por defecto",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] Meta Pixel no se carga sin consentimiento",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] aparece el aviso de cookies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] UTM capturados y sanitizados",
+      "ok": true,
+      "detail": "{\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\",\"utm_content\":\"reel30\"}"
+    },
+    {
+      "name": "[desktop] Rechazar mantiene todo denegado y oculta el aviso",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] Aceptar concede consentimiento",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] Sin ID de Meta Pixel configurado, Pixel sigue inactivo (aun con consentimiento)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] evento epk_landing_view (1 vez)",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[desktop] evento showreel_play sin duplicar",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[desktop] evento portfolio_open sin duplicar por ítem",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[desktop] evento whatsapp_click",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[desktop] eventos llevan UTM",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] \"purchase\" NO se dispara desde el navegador",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] se purgan datos personales heredados de localStorage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] botón deshabilitado con formulario vacío",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] total base u$s 120",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] total = 120+20+50+35 = 225",
+      "ok": true,
+      "detail": "u$s 225"
+    },
+    {
+      "name": "[desktop] promo 1 mes y 3 meses son excluyentes",
+      "ok": true,
+      "detail": "{\"p1\":false,\"p3\":true}"
+    },
+    {
+      "name": "[desktop] total = 120+20+50+70 = 260",
+      "ok": true,
+      "detail": "u$s 260"
+    },
+    {
+      "name": "[desktop] email/teléfono inválidos mantienen el botón deshabilitado",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] teléfono corto sigue bloqueando",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] formulario válido habilita el botón",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] sin datos personales en el navegador mientras se tipea",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] modal: \"Factura enviada\" (no \"compra\")",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] payload incluye teléfono",
+      "ok": true,
+      "detail": "+54 9 11 5555 1234"
+    },
+    {
+      "name": "[desktop] payload: addons, requestId, UTM, consentimiento",
+      "ok": true,
+      "detail": "{\"a\":[\"ext2y\",\"promo3\",\"imgpro\"],\"r\":\"faa9a5e5-49d2-405f-8289-5a1152ae238c\",\"u\":{\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\"}}"
+    },
+    {
+      "name": "[desktop] payload NO trae precios ni totales",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] invoice_request (1) con transaction_id",
+      "ok": true,
+      "detail": "[{\"name\":\"invoice_request\",\"p\":{\"transaction_id\":\"INV2-TEST-0001\",\"currency\":\"USD\",\"value\":120,\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\"}}]"
+    },
+    {
+      "name": "[desktop] begin_checkout una sola vez",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] sin \"purchase\" tras solicitar factura",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] formulario y almacenamiento limpios tras el éxito",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] sin errores JS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] error \"error\": mensaje visible y botón reutilizable",
+      "ok": true,
+      "detail": "Error: No pudimos generar la factura. Revisá los datos o escribinos por WhatsApp."
+    },
+    {
+      "name": "[desktop] error \"rate\": mensaje visible y botón reutilizable",
+      "ok": true,
+      "detail": "Error: Demasiados intentos. Esperá unos minutos y volvé a intentar."
+    },
+    {
+      "name": "[desktop] error \"abort\": mensaje visible y botón reutilizable",
+      "ok": true,
+      "detail": "Error: Failed to fetch"
+    },
+    {
+      "name": "[desktop] sin consentimiento: consentAds=false y sin gaClientId",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] /press-kit-web/: título con Electronic Press Kit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] /press-kit-web/: envía teléfono y muestra \"Factura enviada\"",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] /press-kit-web/: sin desborde ni errores JS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] H1 = \"Electronic Press Kit\"",
+      "ok": true,
+      "detail": "ElectronicPress Kit"
+    },
+    {
+      "name": "[mobile] subtítulo y claim presentes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] CTA principal visible sin scroll",
+      "ok": true,
+      "detail": "{\"top\":338.5625,\"bottom\":390.5625,\"h\":844}"
+    },
+    {
+      "name": "[mobile] sin desborde horizontal",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "[mobile] imágenes cargan (17)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] sin overflow en tarjetas internas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] sin errores JS/consola",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] sin recursos propios/externos rotos (4xx/5xx o fallidos)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] anclas internas resuelven",
+      "ok": true,
+      "detail": "#contratar,#contratar,#contratar"
+    },
+    {
+      "name": "[mobile] WhatsApp apunta a wa.me/5491176138306",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] showreel: controls/playsinline/preload=none/poster",
+      "ok": true,
+      "detail": "{\"poster\":\"/assets/electronic-press-kit/showreel-30s-poster.jpg\",\"src\":\"/assets/electronic-press-kit/showreel-30s.mp4\",\"controls\":true,\"playsinline\":true,\"preload\":\"none\"}"
+    },
+    {
+      "name": "[mobile] Consent Mode: todo denegado por defecto",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] Meta Pixel no se carga sin consentimiento",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] aparece el aviso de cookies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] UTM capturados y sanitizados",
+      "ok": true,
+      "detail": "{\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\",\"utm_content\":\"reel30\"}"
+    },
+    {
+      "name": "[mobile] Rechazar mantiene todo denegado y oculta el aviso",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] Aceptar concede consentimiento",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] Sin ID de Meta Pixel configurado, Pixel sigue inactivo (aun con consentimiento)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] evento epk_landing_view (1 vez)",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[mobile] evento showreel_play sin duplicar",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[mobile] evento portfolio_open sin duplicar por ítem",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[mobile] evento whatsapp_click",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[mobile] eventos llevan UTM",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] \"purchase\" NO se dispara desde el navegador",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] se purgan datos personales heredados de localStorage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] botón deshabilitado con formulario vacío",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] total base u$s 120",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] total = 120+20+50+35 = 225",
+      "ok": true,
+      "detail": "u$s 225"
+    },
+    {
+      "name": "[mobile] promo 1 mes y 3 meses son excluyentes",
+      "ok": true,
+      "detail": "{\"p1\":false,\"p3\":true}"
+    },
+    {
+      "name": "[mobile] total = 120+20+50+70 = 260",
+      "ok": true,
+      "detail": "u$s 260"
+    },
+    {
+      "name": "[mobile] email/teléfono inválidos mantienen el botón deshabilitado",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] teléfono corto sigue bloqueando",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] formulario válido habilita el botón",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] sin datos personales en el navegador mientras se tipea",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] modal: \"Factura enviada\" (no \"compra\")",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] payload incluye teléfono",
+      "ok": true,
+      "detail": "+54 9 11 5555 1234"
+    },
+    {
+      "name": "[mobile] payload: addons, requestId, UTM, consentimiento",
+      "ok": true,
+      "detail": "{\"a\":[\"ext2y\",\"promo3\",\"imgpro\"],\"r\":\"b11af148-2ce7-4cc5-8245-b8be2b695c99\",\"u\":{\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\"}}"
+    },
+    {
+      "name": "[mobile] payload NO trae precios ni totales",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] invoice_request (1) con transaction_id",
+      "ok": true,
+      "detail": "[{\"name\":\"invoice_request\",\"p\":{\"transaction_id\":\"INV2-TEST-0001\",\"currency\":\"USD\",\"value\":120,\"utm_source\":\"meta\",\"utm_medium\":\"paid\",\"utm_campaign\":\"prelaunch\"}}]"
+    },
+    {
+      "name": "[mobile] begin_checkout una sola vez",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] sin \"purchase\" tras solicitar factura",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] formulario y almacenamiento limpios tras el éxito",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] sin errores JS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] error \"error\": mensaje visible y botón reutilizable",
+      "ok": true,
+      "detail": "Error: No pudimos generar la factura. Revisá los datos o escribinos por WhatsApp."
+    },
+    {
+      "name": "[mobile] error \"rate\": mensaje visible y botón reutilizable",
+      "ok": true,
+      "detail": "Error: Demasiados intentos. Esperá unos minutos y volvé a intentar."
+    },
+    {
+      "name": "[mobile] error \"abort\": mensaje visible y botón reutilizable",
+      "ok": true,
+      "detail": "Error: Failed to fetch"
+    },
+    {
+      "name": "[mobile] sin consentimiento: consentAds=false y sin gaClientId",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] /press-kit-web/: título con Electronic Press Kit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] /press-kit-web/: envía teléfono y muestra \"Factura enviada\"",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[mobile] /press-kit-web/: sin desborde ni errores JS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop] showreel: metadatos cargan (30 s, 720×1280)",
+      "ok": true,
+      "detail": "{\"dur\":30,\"w\":720,\"h\":1280,\"err\":null}"
+    },
+    {
+      "name": "[desktop] showreel pesa < 5 MB",
+      "ok": true,
+      "detail": "3846513"
+    },
+    {
+      "name": "[admin] historial pide token y lo envía en X-Admin-Token",
+      "ok": true,
+      "detail": "[\"TOKEN-DE-PRUEBA\"]"
+    },
+    {
+      "name": "[admin] historial escapa HTML (sin XSS)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[admin] historial no enlaza URLs javascript:",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[admin] historial muestra estado y teléfono",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[admin] token solo en sessionStorage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[admin] generar factura envía token y muestra 401 sin romper",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[admin] sin errores JS",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

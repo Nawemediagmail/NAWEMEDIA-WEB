@@ -1,0 +1,29 @@
+name: API tests (seguridad y retención)
+
+on:
+  pull_request:
+    paths:
+      - 'sitio/api/**'
+      - 'sitio/admin-facturas/**'
+      - 'tests/api/**'
+      - 'sitio/vercel.json'
+      - '.github/workflows/api-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Sin dependencias ni red: fetch simulado; nunca toca PayPal ni Cloudflare.
+      - name: Tests de autenticación administrativa, retención y endpoints
+        run: node --test tests/api/*.test.js

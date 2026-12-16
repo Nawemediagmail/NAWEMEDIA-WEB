@@ -12,8 +12,6 @@
 // El teléfono es obligatorio en el formulario y se guarda SOLO en el log interno (junto
 // con el email), para el onboarding y el contacto. No se envía a PayPal ni a analítica.
 
-const kv = require('./_kv');
-
 const attempts = new Map();
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 10 * 60 * 1000;
@@ -59,6 +57,7 @@ const ADDONS = {
 };
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+const { logInvoice } = require('./_retention'); // log en KV con retención (ver _retention.js)
 
 function paypalBase() {
   return process.env.PAYPAL_ENV === 'live'
@@ -234,26 +233,26 @@ module.exports = async (req, res) => {
     const env = process.env.PAYPAL_ENV === 'live' ? 'live' : 'sandbox';
     const now = new Date().toISOString();
 
-    // Log interno (Cloudflare KV). Acá —y solo acá— se guarda el teléfono.
-    try {
-      await kv.put(`inv:${Date.now()}:${invoiceId}`, {
-        invoiceId,
-        env,
-        source: 'press-kit-web',
-        status: 'payment_pending',
-        djName,
-        clientEmail,
-        phone: cleanPhone,
-        currency: 'USD',
-        addons: selected,
-        total: Number(total.toFixed(2)),
-        recipientViewUrl,
-        utm: pickUtm(utm),
-        consentAds: consentAds === true,
-        gaClientId: consentAds === true && typeof gaClientId === 'string' && /^[\d.]{3,40}$/.test(gaClientId) ? gaClientId : null,
-        createdAt: now,
-      });
-    } catch (e) { console.error('No se pudo guardar el log interno:', e && e.message); }
+    // Log interno (Cloudflare KV) con política de retención (_retention.js): registro personal 12 meses
+    // (acá —y solo acá— se guarda el teléfono) + registro operativo 24 meses. No persiste recipientViewUrl.
+    // Nunca lanza: un fallo del registro no afecta ni duplica la factura ya creada y enviada.
+    await logInvoice({
+      invoiceId,
+      env,
+      source: 'press-kit-web',
+      status: 'payment_pending',
+      djName,
+      clientEmail,
+      phone: cleanPhone,
+      currency: 'USD',
+      addons: selected,
+      total: Number(total.toFixed(2)),
+      recipientViewUrl,
+      utm: pickUtm(utm),
+      consentAds: consentAds === true,
+      gaClientId: consentAds === true && typeof gaClientId === 'string' && /^[\d.]{3,40}$/.test(gaClientId) ? gaClientId : null,
+      createdAt: now,
+    });
 
     res.status(200).json({
       ok: true,

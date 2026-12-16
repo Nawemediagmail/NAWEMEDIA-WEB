@@ -45,11 +45,12 @@ async function verifySignature(headers, event) {
   return (await r.json()).verification_status === 'SUCCESS';
 }
 
+// Devuelve también `expiration` (vencimiento original del registro) para preservarlo al actualizar.
 async function findRecord(invoiceId) {
-  const keys = await kv.listKeys('inv:');
-  const key = keys.find((k) => k.endsWith(`:${invoiceId}`));
-  if (!key) return { key: null, rec: null };
-  return { key, rec: await kv.get(key) };
+  const entries = await kv.listEntries('inv:');
+  const hit = entries.find((e) => e.name.endsWith(`:${invoiceId}`));
+  if (!hit) return { key: null, rec: null, expiration: undefined };
+  return { key: hit.name, rec: await kv.get(hit.name), expiration: hit.expiration };
 }
 
 async function sendServerConversions(rec) {
@@ -126,7 +127,7 @@ module.exports = async (req, res) => {
       res.status(200).json({ ok: true, ignored: 'sin invoiceId reconocible' });
       return;
     }
-    const { key, rec } = await findRecord(invoiceId);
+    const { key, rec, expiration } = await findRecord(invoiceId);
     if (!key || !rec) {
       // Factura emitida fuera de este flujo (p. ej. admin): no hay registro que actualizar.
       res.status(200).json({ ok: true, ignored: 'factura sin registro' });
@@ -137,7 +138,13 @@ module.exports = async (req, res) => {
       return;
     }
     const paid = { ...rec, status: 'paid', paidAt: event.create_time || new Date().toISOString() };
-    await kv.put(key, paid);
+    // Retención: se reescribe preservando el vencimiento original (nunca se reinicia ni se elimina el TTL).
+    const saved = await kv.update(key, paid, expiration);
+    if (!saved) {
+      // No se confirma el evento: PayPal lo reintentará (la operación es idempotente por `status`).
+      res.status(500).json({ error: 'No se pudo registrar el pago' });
+      return;
+    }
     const sent = await sendServerConversions(paid);
     res.status(200).json({ ok: true, status: 'paid', conversions: sent });
   } catch (e) {

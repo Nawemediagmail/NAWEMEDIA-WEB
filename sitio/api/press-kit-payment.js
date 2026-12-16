@@ -50,24 +50,7 @@ const ADDONS = {
   },
 };
 
-async function logInvoice(entry) {
-  const { CF_ACCOUNT_ID, CF_KV_NAMESPACE_ID, CF_KV_API_TOKEN } = process.env;
-  if (!CF_ACCOUNT_ID || !CF_KV_NAMESPACE_ID || !CF_KV_API_TOKEN) return;
-  try {
-    const key = `inv:${Date.now()}:${entry.invoiceId}`;
-    await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/storage/kv/namespaces/${CF_KV_NAMESPACE_ID}/values/${encodeURIComponent(key)}`,
-      {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${CF_KV_API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(entry),
-      }
-    );
-  } catch (_) { /* no crítico: el log es secundario a la factura real */ }
-}
+const { logInvoice } = require('./_retention'); // log en KV con retención (ver _retention.js)
 
 function paypalBase() {
   return process.env.PAYPAL_ENV === 'live'

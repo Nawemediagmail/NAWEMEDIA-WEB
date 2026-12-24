@@ -69,7 +69,7 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
   <div class="topline"><span id="section-name"></span><span id="position"></span></div>
   <div class="progress-wrap"><div id="question-progress" class="progress"></div></div>
   <h1 id="question-text"></h1><p id="question-help" class="muted"></p>
-  <button class="btn neutral" id="read-aloud" type="button">Escuchar esta pregunta</button>
+  <button class="btn neutral" id="read-aloud" type="button">Escuchar pregunta y explicación</button>
   <p id="read-status" class="voice-alert" role="status" aria-live="polite"></p>
   <div class="voicebox">
    <button class="btn primary big" id="mic" type="button" aria-pressed="false">Hablar</button>
@@ -131,6 +131,29 @@ const SECTIONS=[
   ["F5","¿Qué otros diagramas, teorías o modelos tuyos te gustaría conservar?","Contame cuáles existen y cómo los usás."]]}
 ];
 const QUESTIONS=SECTIONS.flatMap((s,i)=>s.qs.map(q=>({id:q[0],text:q[1],help:q[2],section:s.name,sectionIndex:i})));
+const EXPLICACIONES_ORALES={
+ "A1": "Beatriz, queremos que nos cuentes qué significa para vos la Terapia Regenerativa. ¿Cómo nació esta idea y qué preguntas te llevaron a desarrollarla? Podés empezar por una experiencia o por el momento en que decidiste darle ese nombre. Explicalo a tu manera, sin preocuparte por usar palabras técnicas.",
+ "A2": "Nos gustaría conocer tu recorrido. Pensá en las formaciones, lecturas, investigaciones y experiencias que más influyeron en tus ideas. ¿Qué aprendiste de otras personas y qué conceptos fuiste creando o modificando vos misma? No hace falta contar todo cronológicamente; elegí lo más importante.",
+ "A3": "En tu manera de trabajar, ¿qué lugar tienen el cuerpo, las emociones, los pensamientos y lo espiritual? Contanos cómo los entendés, qué relación encontrás entre ellos y cómo aparece esa mirada cuando observás una situación. Queremos registrar tu interpretación personal, no dar nada por demostrado.",
+ "B1": "Queremos ordenar tu futuro manual para que después encuentres todo fácilmente. Pensá en las ocho secciones: Sangre, Sistema óseo, Cerebro, Músculos y articulaciones, Órganos, Patologías, Piel y Sentidos. ¿Qué tipo de información guardarías en cada una? Podés empezar por una sola sección y seguir después.",
+ "B2": "En tus apuntes aparece la palabra distorsión. ¿Qué querés decir exactamente cuando la usás? Nos interesa entender si es un término propio de tu método, qué observás para reconocerlo y cómo lo explicarías a alguien que nunca escuchó hablar de él. Si querés, describí un ejemplo sin identificar personas.",
+ "B3": "Imaginá que estás usando el manual y necesitás buscar un tema. ¿Qué información debería aparecer en esa página para ayudarte? Por ejemplo: una descripción, tus observaciones, dibujos, técnicas utilizadas, notas o referencias. Contanos qué datos te resultan indispensables y cuáles son secundarios.",
+ "C1": "Queremos entender cómo trabajás, paso a paso, en una primera consulta. ¿Qué preguntás al comienzo, qué observás después y qué cosas registrás al terminar? Describí una consulta habitual, sin contar nombres ni datos que permitan reconocer a una persona. No buscamos evaluar tu trabajo, sino documentar su proceso.",
+ "C2": "Cuando tenés varias técnicas posibles, ¿cómo decidís cuál utilizar y en qué orden? ¿Qué te hace cambiar de procedimiento, detenerlo o recomendar la consulta con otro profesional? Nos interesa conocer tus criterios de decisión, incluso cuando dependen de tu experiencia o de aspectos que todavía investigás.",
+ "C3": "Pensá en cómo hacés el seguimiento a lo largo del tiempo. ¿Qué registrás en cada encuentro para comparar lo que sucede? ¿Cómo distinguís lo que una persona cuenta, lo que vos observás y lo que muestra un instrumento? También nos interesa cómo anotás los resultados inciertos o los cambios que no ocurrieron.",
+ "D1": "Contanos qué aparatos, instrumentos o medidores utilizás. De cada uno, si podés, decinos cómo se llama, qué dato entrega y cómo interpretás vos ese dato. Si conservás fotos, manuales o instrucciones, después los podemos agregar. Es importante distinguir la medición del instrumento de la interpretación que hacés de ella.",
+ "D2": "Queremos documentar las técnicas y prácticas que utilizás, incluida la acupuntura si forma parte de tu trabajo. ¿Cómo las describís, qué esquemas consultás y qué diferencias hay entre unas y otras? Podés contar una técnica por vez, con el nivel de detalle que te resulte cómodo.",
+ "D3": "Pensá en los papeles, archivos de Excel, fotografías, tablas y dibujos que consultás a menudo. ¿Cuáles son fundamentales y para qué usás cada uno? Nos interesa saber cuáles te gustaría tener más a mano en la tablet, para evitar que tengas que buscarlos en carpetas distintas.",
+ "E1": "Cuando surge una idea nueva, ¿qué hacés para investigarla? ¿De dónde suele venir esa pregunta, cómo la anotás y qué observaciones buscás para comprobarla o revisarla? Queremos registrar también las dudas y las hipótesis, diferenciándolas de las conclusiones a las que llegaste.",
+ "E2": "Cuando evaluás los resultados de una técnica o una investigación, ¿qué datos utilizás? Pueden ser fechas, registros escritos, fotografías, lecturas de instrumentos o relatos de experiencias. Contanos qué considerás una observación y qué es una interpretación tuya, para que quede clara la diferencia.",
+ "E3": "¿Recordás algún procedimiento, idea o explicación que hayas cambiado después de investigar o de ganar experiencia? Queremos saber cómo era antes, qué te llevó a modificarlo y cómo lo describirías hoy. Conservar esas versiones nos ayudará a entender cómo evolucionó tu pensamiento.",
+ "F1": "Imaginá que estás haciendo una consulta y necesitás encontrar un apunte en la tablet. ¿Qué sería más cómodo para vos? Por ejemplo, tocar una imagen grande, elegir una sección por su nombre o buscar una palabra. Contanos qué te resulta fácil y qué cosas de la tecnología preferís evitar.",
+ "F2": "Queremos saber qué materiales deberían quedar solo para vos y cuáles te gustaría compartir algún día. Podés pensar en tus notas privadas, tus ideas, diagramas y el futuro manual. No es necesario incluir historias clínicas ni datos de pacientes en este cuestionario.",
+ "F3": "Si al comienzo solo pudiéramos preparar tres herramientas para ayudarte, ¿cuáles elegirías? Pensá en las tareas que hoy te resultan más lentas o incómodas, como buscar información, ordenar planillas o guardar una idea. No hace falta que sepas cómo funciona la tecnología; contanos lo que necesitás.",
+ "F4": "Queremos entender el origen del Modelo tres, seis, nueve que ya representamos en una imagen interactiva. ¿Qué significa para vos cada etapa y cada elemento? ¿Cómo nació el dibujo y cómo se relaciona, si es que se relaciona, con tus investigaciones actuales? Lo vamos a registrar como tu modelo conceptual, con tus propias explicaciones.",
+ "F5": "Además del Modelo tres, seis, nueve, ¿creaste otros diagramas, esquemas o modelos que te gustaría conservar? Contanos qué representa cada uno, en qué cuaderno o archivo lo tenés y para qué lo utilizás. Más adelante podríamos convertir algunos en ilustraciones que puedas mover y explorar."
+};
+
 let client=null,user=null,demo=false,index=0,recognizer=null,recording=false,answerMap={},lastSaved={},writes=Promise.resolve(),saveTimer=null,configured=false;
 let voiceNoteMode=false,voiceRecorder=null,voiceStream=null,voiceData=[],voicePreviewUrl=null,voiceUploadPending=null,voiceStartedAt=0,voiceRecordLimit=null,readingUtterance=null,readingTimer=null;
 const $=id=>document.getElementById(id);
@@ -238,7 +261,7 @@ function stopSpeech(){
 function stopReading(){
  if(readingTimer){clearTimeout(readingTimer);readingTimer=null;}
  if("speechSynthesis" in window)try{window.speechSynthesis.cancel()}catch(e){}
- readingUtterance=null;$("read-aloud").textContent="Escuchar esta pregunta";
+ readingUtterance=null;$("read-aloud").textContent="Escuchar pregunta y explicación";
 }
 function clearVoicePreview(){
  if(voicePreviewUrl){try{URL.revokeObjectURL(voicePreviewUrl)}catch(e){}voicePreviewUrl=null;}
@@ -334,7 +357,7 @@ function voiceErrorMessage(code){
 }
 function readingProblem(msg){
  $("read-status").textContent=msg+" Abrí la página en Chrome para volver a probar.";
- $("read-aloud").textContent="Escuchar esta pregunta";
+ $("read-aloud").textContent="Escuchar pregunta y explicación";
  showBrowserTip();
 }
 $("read-aloud").onclick=()=>{
@@ -346,7 +369,7 @@ $("read-aloud").onclick=()=>{
  try{
   if(synth.pending||synth.speaking)synth.cancel();
   if(synth.paused)synth.resume();
-  const t=new SpeechSynthesisUtterance(QUESTIONS[index].text+". "+QUESTIONS[index].help);
+  const t=new SpeechSynthesisUtterance(EXPLICACIONES_ORALES[QUESTIONS[index].id]||QUESTIONS[index].text+". "+QUESTIONS[index].help);
   const voices=synth.getVoices()||[];
   const voice=voices.find(v=>v.lang.toLowerCase()==="es-ar")
    ||voices.find(v=>v.lang.toLowerCase().startsWith("es-"))

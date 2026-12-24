@@ -97,8 +97,8 @@ create trigger beatriz_guardar_version
 after insert or update on public.beatriz_entrevista_respuestas
 for each row execute function beatriz_private.guardar_version_respuesta();
 
-insert into storage.buckets(id,name,public,file_size_limit)
-values ('beatriz-private','beatriz-private',false,10485760)
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('beatriz-private','beatriz-private',false,10485760,ARRAY['image/jpeg','image/png','image/webp','application/pdf','text/csv','application/csv','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
 on conflict (id) do nothing;
 
 create policy "Beatriz: subir mis archivos"
@@ -119,6 +119,7 @@ using (
 
 commit;
 
--- Después: desactivar altas abiertas en Supabase Auth; invitar únicamente a
--- Beatriz y establecer Site URL y Redirect URL https://www.nawemedia.com/beatriz/
--- Probar que otro usuario autenticado NO puede leer ni escribir datos ajenos.
+-- No cambiar configuraciones globales de Miculka Auth.
+-- Autorizar el correo de Beatriz vía tabla beatriz_autorizados solo con SQL admin.
+-- Para acceso por enlace, añadir Redirect URL exacta de /beatriz/ SIN reemplazar las existentes.
+-- Probar que las cuentas no autorizadas NO ven datos de Miculka ni Beatriz.

@@ -48,7 +48,7 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
  <div class="eyebrow">Acceso privado</div><h1>Hola, Beatriz.</h1>
  <p>Este es tu espacio personal. Para entrar, escribí tu correo electrónico. Te enviaremos un enlace para que no tengas que recordar una contraseña.</p>
  <label for="email">Tu correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="tuemail@ejemplo.com">
- <div class="actions"><button class="btn primary big" id="send-link">Enviar enlace para entrar</button></div>
+ <div class="actions"><button class="btn primary big" id="send-link">Enviar enlace para entrar</button><button class="btn neutral" id="try-demo-login">Ver demostración (sin guardar)</button></div>
  <p class="small muted" style="margin-top:20px">Solo pueden acceder personas autorizadas. Abrí el correo desde esta misma tablet para ingresar fácilmente.</p>
 </section>
 <section class="view" id="home" hidden>
@@ -223,7 +223,8 @@ $("later").onclick=()=>move(index+1);
 $("go-home").onclick=async()=>{stopSpeech();if(await saveCurrent())renderHome();};
 $("begin").onclick=()=>openQuestion(nextUnanswered());
 $("try-demo").onclick=()=>{demo=true;answerMap={};lastSaved={};renderHome();};
-$("logout").onclick=async()=>{if(demo){demo=false;answerMap={};show("setup");return;}await client?.auth.signOut();user=null;show("login");};
+$("try-demo-login").onclick=()=>{demo=true;answerMap={};lastSaved={};renderHome();};
+$("logout").onclick=async()=>{if(demo){demo=false;answerMap={};show(configured?"login":"setup");return;}await client?.auth.signOut();user=null;show("login");};
 $("send-link").onclick=async()=>{
  const email=$("email").value.trim();if(!email){message("Escribí tu correo electrónico.",true);return;}
  $("send-link").disabled=true;message("Enviando enlace…");

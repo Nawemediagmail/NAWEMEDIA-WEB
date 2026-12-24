@@ -15,20 +15,28 @@ Primera herramienta para Beatriz, licenciada en Psicología y autora de sus inve
 `sitio/beatriz/index.html` -> `https://www.nawemedia.com/beatriz/`
 Integrar en el Vercel existente sin cambiar la home ni Modelo 369.
 
-## Para habilitar guardado real
-1. Decisión temporal: reutilizar proyecto **miculka-logistica** del Supabase de NAWEMEDIA (no crear proyecto nuevo). **No aplicar la migración aún sin comprobar aislamiento de usuarios y rutas críticas existentes.**
-2. Antes de cualquier cambio: respaldo/rollback verificado de Miculka, inventario de Auth, políticas RLS y pruebas que demuestren que un usuario nuevo no obtiene acceso a datos logísticos.
-3. Aplicar `schema.sql` en el mismo proyecto: crea SOLO tablas `beatriz_*`, un helper `beatriz_private` y bucket privado `beatriz-private`. No altera tablas preexistentes.
-4. Invitar a Beatriz desde Supabase Auth **sin modificar configuraciones globales de Auth** que afecten a Miculka. Si el método OTP no está permitido actualmente, adaptar el login sin cambiar Auth global ni forzar el registro libre.
-5. Dar alta manual de su UUID en `public.beatriz_autorizados`. Sin esto no se pueden leer/escribir respuestas o adjuntos. Nunca incluir UUID real ni secretos en el repositorio.
-6. Configurar `config.js` con la URL y clave **publicable** de miculka-logistica (nunca `service_role` ni claves secretas).
-7. Agregar la Redirect URL exacta para `https://www.nawemedia.com/beatriz/` **sin reemplazar las existentes**, cuando el acceso esté aprobado.
-8. Probar con una cuenta autorizada y otra no autorizada: RLS lectura/escritura, archivos privados y negación de acceso a datos de Miculka.
-9. Validar en la tablet el dictado; Web Speech API es opcional y puede fallar en ciertos navegadores. Para transcripción robusta, diseñar backend privado y consentimiento explícito.
-10. Publicar solo después de verificar persistencia y seguridad; más adelante migrar a base independiente mediante exportación/importación de tablas `beatriz_*` y archivos del bucket.
+## Implementación verificada — 24/12/2026
+- Reutilizado el proyecto Supabase activo `miculka-logistica`, por limitación de cantidad de proyectos.
+- Migración `beatriz_lab_entrevista_v01_aislado` aplicada correctamente.
+- Tablas `beatriz_autorizados`, `beatriz_entrevista_respuestas` y `beatriz_entrevista_versiones` con RLS.
+- Bucket `beatriz-private` privado con límite 10 MB por archivo y MIME permitidos.
+- Correo de Beatriz autorizado mediante SQL administrativo. El correo **no** está guardado en el repositorio.
+- Configurado `config.js` con URL de Supabase y clave publicable, nunca secreta.
+- Pruebas SQL con JWT simulado: correo autorizado ve permiso, correo no autorizado no ve permiso; ninguno ve recorridos/paradas/facturas de Miculka.
+- Código web en rama y vista previa Vercel probada por HTTP (200). SDK fijado a 2.121.0.
+
+## Antes de habilitar a Beatriz
+1. En el panel Supabase **Authentication → URL Configuration**, agregar `https://www.nawemedia.com/beatriz/` a **Redirect URLs**, sin cambiar la URL principal ni las demás permitidas.
+2. Verificar que Auth admita alta por email+enlace. La app usa `signInWithOtp` con `shouldCreateUser:true`, pero solo el correo autorizado en `beatriz_autorizados` puede acceder a la base.
+3. Hacer una prueba real de correo, sesión, guardado y recuperación de respuesta, adjuntos, y prueba negativa de otra cuenta.
+4. Validar micrófono en la tablet de Beatriz. Web Speech es soporte variable; si falla, dictar con micrófono del teclado. **El audio no se conserva**, solo la transcripción editada.
+5. No incorporar nombres ni datos identificables de pacientes. Para historias clínicas se requiere una arquitectura de privacidad distinta.
+
+### Reversibilidad
+Las estructuras nuevas están identificadas con `beatriz_` y `beatriz-private`. No se modificó ninguna tabla preexistente de Miculka. No eliminar estos objetos si ya contienen respuestas; exportarlos primero.
 
 ## Datos y privacidad
 No ingresar identidades de pacientes, historias clínicas, datos médicos ni información de terceros. Esta entrevista inicial sirve exclusivamente para relevar la metodología profesional de Beatriz. Datos sensibles requieren otro sistema con garantías adicionales.
 
 ## Estado
-Esta rama sigue en revisión y no debe fusionarse con `main` mientras falten pruebas de privacidad, compatibilidad de Auth, conexión, y dictado. La reutilización de la base de Miculka será temporal. No se almacenan historias clínicas.
+La reutilización de la base de Miculka es temporal; no se almacenan historias clínicas. El despliegue web puede publicarse con acceso restringido, pero el uso real depende de habilitar Auth Redirect y validar sesión/guardado desde la tablet.

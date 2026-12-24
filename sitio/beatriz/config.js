@@ -1,6 +1,6 @@
-// Claves publicables únicamente. Nunca poner claves secretas o service_role aquí.
-// Esta configuración permanece vacía hasta que exista el proyecto independiente BEATRIZ.
+// BEATRIZ LAB: solo la URL y la clave pública de Supabase; jamás poner secretos aquí.
+// Aislamiento de Miculka: tablas beatriz_* con RLS + bucket privado beatriz-private.
 window.BEATRIZ_CONFIG = {
-  url: "",
-  publishableKey: ""
+  url: "https://dmngkjdixkynhrajuznm.supabase.co",
+  publishableKey: "sb_publishable_EOkeyyrUyVam1H-kgj03UA_YFaofZGN"
 };

@@ -28,6 +28,15 @@ Cuestionario de 20 preguntas abiertas en seis capítulos, pensado para Beatriz, 
 - Se verificaron RLS y ausencia de privilegios directos para cuentas anónimas y autenticadas.
 - Quedan pendientes pruebas funcionales de grabación/subida y lectura en voz alta en la tablet real, además de validar recarga y continuidad después de cerrar Chrome.
 
+## Guardado (corrección del 24/12/2026)
+
+- Todas las escrituras de texto, incluido el marcador de audio, salen de a una y en orden, con la pregunta fijada al momento de encolarlas.
+- Al tocar «Guardar y seguir», «Anterior», «Dejar para después» o «Volver al inicio», el texto y los botones quedan bloqueados hasta que el servidor confirma; si falla, se queda en la misma pregunta con el texto intacto.
+- El dictado espera hasta 2,5 s el texto final al detenerse; si llega más tarde, se guarda en la pregunta donde se dictó.
+- El marcador «Respuesta grabada en audio adjunto» nunca reemplaza un texto escrito.
+- El aviso al cerrar la página cubre cualquier pregunta con cambios sin guardar.
+- Tests: `node --test tests/beatriz/*.test.js` (sin dependencias ni red).
+
 ## Alcance de privacidad
 
 Esta entrevista está destinada a documentar conceptos y metodología. **No ingresar nombres de pacientes, datos clínicos identificables, historias clínicas ni datos de terceros.** El enlace temporal puede circular, y la infraestructura está compartida. Al concluir la entrevista, exportar los textos y audios, revocar el acceso y decidir si migrar el material a almacenamiento independiente.

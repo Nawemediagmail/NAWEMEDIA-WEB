@@ -439,8 +439,15 @@ async function startAudioRecording(){
    const path=owner?owner+"/"+questionId+"/"+new Date().toISOString().replace(/[:.]/g,"-")+"-respuesta-voz."+ext:"";
    $("voice-preview").textContent="Guardando tu grabación privada…";
    voiceUploadPending=(async()=>{
-    if(tempMode)await temporalUpload(questionId,blob,"la grabación");
-    else {const result=await client.storage.from("beatriz-private").upload(path,blob,{upsert:false,contentType});if(result.error)throw result.error;}
+    if(tempMode){
+     await temporalUpload(questionId,blob,"la grabación");
+     if(!(answerMap[questionId]||"").trim()){
+      const marca="Respuesta grabada en audio adjunto (sin transcribir).";
+      await temporalRequest("save",{clave:questionId,texto:marca});
+      answerMap[questionId]=marca;lastSaved[questionId]=marca;
+      if(QUESTIONS[index]?.id===questionId){$("answer").value=marca;status("Audio guardado correctamente");}
+     }
+    }else {const result=await client.storage.from("beatriz-private").upload(path,blob,{upsert:false,contentType});if(result.error)throw result.error;}
     $("voice-preview").textContent="Grabación guardada correctamente. Podés escucharla o continuar.";
     await listAttachments();
    })();

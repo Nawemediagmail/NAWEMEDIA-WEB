@@ -314,7 +314,6 @@ $("later").onclick=()=>move(index+1);
 $("go-home").onclick=async()=>{if(!await canLeaveQuestion())return;stopSpeech();stopReading();if(await saveCurrent())renderHome();};
 $("begin").onclick=()=>openQuestion(nextUnanswered());
 $("try-demo").onclick=()=>{demo=true;answerMap={};lastSaved={};renderHome();};
-$("try-demo-login").onclick=()=>{demo=true;answerMap={};lastSaved={};renderHome();};
 $("logout").onclick=()=>{
  stopSpeech();stopReading();clearVoicePreview();
  demo=false;tempMode=false;tempToken=null;tempExpiresAt=null;answerMap={};lastSaved={};
@@ -410,15 +409,15 @@ async function startAudioRecording(){
     $("voice-preview").textContent="Grabación de prueba terminada. Podés escucharla abajo. No se guardará al salir.";
     return;
    }
-   if(!client||!user){$("voice-preview").textContent="No se pudo guardar: la sesión no está iniciada.";return;}
-   const owner=user.id;
+   if(!tempMode&&!client){$("voice-preview").textContent="No se pudo guardar: el enlace privado no está activo.";return;}
+   const owner=user?.id;
    const contentType=blob.type.toLowerCase().startsWith("audio/mp4")?"audio/mp4":blob.type.toLowerCase().startsWith("audio/ogg")?"audio/ogg":"audio/webm";
    const ext=contentType==="audio/mp4"?"m4a":contentType==="audio/ogg"?"ogg":"webm";
-   const path=owner+"/"+questionId+"/"+new Date().toISOString().replace(/[:.]/g,"-")+"-respuesta-voz."+ext;
+   const path=owner?owner+"/"+questionId+"/"+new Date().toISOString().replace(/[:.]/g,"-")+"-respuesta-voz."+ext:"";
    $("voice-preview").textContent="Guardando tu grabación privada…";
    voiceUploadPending=(async()=>{
-    const result=await client.storage.from("beatriz-private").upload(path,blob,{upsert:false,contentType});
-    if(result.error)throw result.error;
+    if(tempMode)await temporalUpload(questionId,blob,"la grabación");
+    else {const result=await client.storage.from("beatriz-private").upload(path,blob,{upsert:false,contentType});if(result.error)throw result.error;}
     $("voice-preview").textContent="Grabación guardada correctamente. Podés escucharla o continuar.";
     await listAttachments();
    })();
@@ -486,36 +485,67 @@ $("copy-link").onclick=async()=>{
  catch(e){window.prompt("Copiá este enlace y abrilo en Chrome:","https://www.nawemedia.com/beatriz/")}
 };
 async function listAttachments(){
+ const questionId=QUESTIONS[index].id;
  $("attachment-list").replaceChildren();
- if(!client||!user)return;
- const folder=user.id+"/"+QUESTIONS[index].id;
- const r=await client.storage.from("beatriz-private").list(folder,{limit:50});
- if(r.error){message("No se pudieron mostrar los archivos adjuntos.",true);return;}
- for(const file of r.data||[]){
-  if(file.name.startsWith("."))continue;
-  const div=document.createElement("div");div.className="file-row";
-  const label=document.createElement("span");label.textContent=file.name;
-  const btn=document.createElement("button");btn.className="btn neutral";btn.style.minHeight="42px";btn.style.fontSize="15px";btn.textContent="Ver archivo";
-  btn.onclick=async()=>{const x=await client.storage.from("beatriz-private").createSignedUrl(folder+"/"+file.name,60);if(x.error)message("No se pudo abrir el archivo.",true);else window.open(x.data.signedUrl,"_blank","noopener,noreferrer");};
-  div.append(label,btn);$("attachment-list").append(div);
- }
+ if(demo)return;
+ try{
+  let files=[];
+  if(tempMode){
+   const data=await temporalRequest("list",{clave:questionId});
+   files=data.archivos||[];
+  }else if(client&&user){
+   const r=await client.storage.from("beatriz-private").list(user.id+"/"+questionId,{limit:50});
+   if(r.error)throw r.error;
+   files=r.data||[];
+  }
+  if(QUESTIONS[index]?.id!==questionId)return;
+  for(const f of files){
+   if(f.name.startsWith("."))continue;
+   const div=document.createElement("div");div.className="file-row";
+   const label=document.createElement("span");
+   const ext=(f.name.split(".").pop()||"").toLowerCase();
+   label.textContent= ["m4a","webm","ogg"].includes(ext)?"Grabación de voz":f.name;
+   const btn=document.createElement("button");btn.className="btn neutral";btn.type="button";btn.style.minHeight="42px";btn.style.fontSize="15px";btn.textContent="Escuchar / Ver";
+   btn.onclick=async()=>{
+    // Abrir una pestaña durante el toque, para evitar bloqueo de ventanas emergentes.
+    const tab=window.open("about:blank","_blank");
+    try{
+     let url;
+     if(tempMode){
+      const data=await temporalRequest("file",{clave:questionId,name:f.name});url=data.url;
+     }else{
+      const x=await client.storage.from("beatriz-private").createSignedUrl(user.id+"/"+questionId+"/"+f.name,60);
+      if(x.error)throw x.error;url=x.data.signedUrl;
+     }
+     if(tab){tab.opener=null;tab.location.href=url;}else location.assign(url);
+    }catch(e){if(tab)tab.close();message("No se pudo abrir el archivo.",true)}
+   };
+   div.append(label,btn);$("attachment-list").append(div);
+  }
+ }catch(e){message("No se pudieron mostrar los archivos. "+(e.message||""),true)}
 }
 $("attachment").addEventListener("change",async e=>{
  const files=Array.from(e.target.files||[]);e.target.value="";
- if(demo||!client||!user)return;
+ if(demo||(!tempMode&&!client))return;
+ const qid=QUESTIONS[index].id;
  if(!await saveCurrent())return;
  for(const f of files){
-  if(f.size>10*1024*1024){message("El archivo "+f.name+" es demasiado grande (máximo 10 MB).",true);continue;}
-  const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);
-  const path=user.id+"/"+QUESTIONS[index].id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+safe;
-  message("Subiendo "+f.name+"…");
-  const r=await client.storage.from("beatriz-private").upload(path,f,{upsert:false,contentType:f.type||"application/octet-stream"});
-  if(r.error){message("No se pudo subir "+f.name+".",true);continue;}
-  message("Archivo agregado correctamente.");
+  if(f.size>9500000){message("El archivo es demasiado grande. Máximo 9 MB.",true);continue;}
+  try{
+   message("Guardando "+f.name+"…");
+   if(tempMode){await temporalUpload(qid,f,f.name);}
+   else{
+    const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);
+    const path=user.id+"/"+qid+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+safe;
+    const r=await client.storage.from("beatriz-private").upload(path,f,{upsert:false,contentType:f.type||"application/octet-stream"});
+    if(r.error)throw r.error;
+   }
+   message("Archivo guardado correctamente.");
+  }catch(err){message("No se pudo guardar "+f.name+". "+(err.message||""),true);}
  }
- await listAttachments();
+ if(QUESTIONS[index]?.id===qid)await listAttachments();
 });
-window.addEventListener("beforeunload",e=>{if(!demo&&user&&lastSaved[QUESTIONS[index]?.id]!==$("answer").value&&$("question").hidden===false){e.preventDefault();e.returnValue="";}});
+window.addEventListener("beforeunload",e=>{if(!demo&&(tempMode||user)&&lastSaved[QUESTIONS[index]?.id]!==$("answer").value&&$("question").hidden===false){e.preventDefault();e.returnValue="";}});
 init();
 </script>
 </body></html>

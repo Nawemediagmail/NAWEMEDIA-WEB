@@ -49,7 +49,7 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
  <p>Este es tu espacio personal. Para entrar, escribí tu correo electrónico. Te enviaremos un enlace para que no tengas que recordar una contraseña.</p>
  <label for="email">Tu correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="tuemail@ejemplo.com">
  <div class="actions"><button class="btn primary big" id="send-link">Enviar enlace para entrar</button></div>
- <p class="small muted" style="margin-top:20px">Solo pueden ingresar personas autorizadas previamente.</p>
+ <p class="small muted" style="margin-top:20px">Solo pueden acceder personas autorizadas. Abrí el correo desde esta misma tablet para ingresar fácilmente.</p>
 </section>
 <section class="view" id="home" hidden>
  <div class="panel">
@@ -71,7 +71,7 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
   <button class="btn neutral" id="read-aloud">Escuchar esta pregunta</button>
   <div class="voicebox">
    <button class="btn primary big" id="mic" aria-pressed="false">Hablar</button>
-   <p id="voice-help">Tocá «Hablar» y contanos con tus palabras. Después tocá «Detener».</p>
+   <p id="voice-help">Tocá «Hablar» y contanos con tus palabras. Después tocá «Detener». Evitá mencionar nombres de pacientes: el reconocimiento de voz puede usar servicios del navegador.</p>
    <p id="voice-preview" class="muted small" aria-live="polite"></p>
   </div>
   <label for="answer">Tu respuesta</label>
@@ -147,6 +147,12 @@ async function init(){
 async function loadAnswers(){
  if(demo){renderHome();return;}
  if(!user||!client){show("login");return;}
+ const allowed=await client.from("beatriz_autorizados").select("activo").limit(1);
+ if(allowed.error || !allowed.data?.some(a=>a.activo)){
+   await client.auth.signOut();user=null;show("login");
+   message("Este correo todavía no tiene acceso a BEATRIZ LAB. Avisale a Náwel.",true);
+   return;
+ }
  const r=await client.from("beatriz_entrevista_respuestas").select("clave,texto,estado").eq("owner_id",user.id);
  if(r.error){show("login");message("No se pudieron cargar tus respuestas. Avisale a Náwel antes de continuar.",true);return;}
  answerMap={};lastSaved={};
@@ -222,7 +228,7 @@ $("send-link").onclick=async()=>{
  const email=$("email").value.trim();if(!email){message("Escribí tu correo electrónico.",true);return;}
  $("send-link").disabled=true;message("Enviando enlace…");
  try{
-  const r=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+window.location.pathname}});
+  const r=await client.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+window.location.pathname}});
   if(r.error)throw r.error;
   message("Listo. Revisá tu correo y tocá el enlace para entrar.");
  }catch(e){message("No pudimos enviar el enlace. Verificá el correo o consultá a Náwel.",true);}

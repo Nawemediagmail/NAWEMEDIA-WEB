@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f8f5">
+<meta name="robots" content="noindex,nofollow">
+<title>BEATRIZ LAB | Mi cuaderno de investigación</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#173b35;background:#f6f8f5;--ink:#173b35;--muted:#50675f;--green:#146958;--line:#d7e1dc;--paper:#fff;--warm:#fff8e9}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}button,input,textarea{font:inherit}button{cursor:pointer}a{color:var(--green)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid #ebb848;outline-offset:3px}
+header{border-bottom:1px solid var(--line);background:var(--paper);padding:16px max(18px,calc((100vw - 870px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:23px;font-weight:800;letter-spacing:.04em}.brand small{display:block;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:0}
+#account{font-size:13px;color:var(--muted)}main{max-width:870px;margin:0 auto;padding:30px 18px 100px}
+.view[hidden]{display:none!important}.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:32px;box-shadow:0 8px 35px #112c2211}
+h1{font-size:clamp(27px,4vw,38px);line-height:1.18;margin:0 0 16px}h2{font-size:24px;margin:0 0 12px;line-height:1.25}p{font-size:19px;line-height:1.55;margin:0 0 18px}strong{font-weight:750}
+.muted{color:var(--muted)}.small{font-size:15px}.eyebrow{font-size:14px;letter-spacing:.06em;font-weight:800;color:var(--green);text-transform:uppercase;margin-bottom:14px}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}.btn{border:2px solid var(--green);border-radius:14px;padding:15px 23px;min-height:58px;background:white;color:var(--green);font-weight:700;font-size:19px;line-height:1.2}.btn.primary{background:var(--green);color:white}.btn.neutral{border-color:var(--line);color:var(--ink)}.btn:disabled{opacity:.5;cursor:wait}.btn.big{min-height:72px;font-size:22px;padding:20px 28px}.btn.danger{border-color:#b85c4a;color:#a13c30}.btn:active{transform:translateY(1px)}
+.notice{background:var(--warm);border:1px solid #efd5a3;border-radius:14px;padding:16px 18px;color:#604c20;font-size:16px;line-height:1.45;margin:18px 0}
+.info{background:#e8f4ee;border-radius:14px;padding:17px 19px;font-size:17px;line-height:1.5;margin:18px 0}
+#msg{min-height:24px;font-size:16px;font-weight:650;color:#286a50;margin-top:14px}#msg.error{color:#a13c30}
+label{display:block;font-weight:700;margin-bottom:10px;font-size:18px}
+input[type=email],textarea{display:block;width:100%;border:2px solid var(--line);background:#fff;border-radius:14px;padding:18px;color:var(--ink);font-size:19px}
+textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-width:100%;font-size:15px}
+.chapter-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chapter{display:block;width:100%;text-align:left;padding:20px;background:white;border:2px solid var(--line);border-radius:16px;color:var(--ink)}.chapter:hover{border-color:var(--green)}.chapter strong{display:block;font-size:20px;margin-bottom:7px}.chapter small{display:block;font-size:15px;color:var(--muted);line-height:1.4}
+.progress-wrap{background:#dce8e1;border-radius:8px;height:12px;overflow:hidden;margin:16px 0}.progress{height:100%;width:0;background:var(--green);border-radius:8px;transition:width .25s}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:16px;font-weight:700;margin-bottom:18px}
+.voicebox{border:2px solid #cfe2d6;background:#f1f7f2;border-radius:18px;padding:22px;text-align:center;margin:24px 0}.voicebox p{font-size:16px;margin:13px 0 0}
+#mic[aria-pressed=true]{background:#a33e39;border-color:#a33e39;color:white;animation:pulse 1.5s infinite}@keyframes pulse{50%{box-shadow:0 0 0 10px #a33e3920}}
+.files{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}.file-row{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;flex-wrap:wrap}
+.stepnav{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:30px;padding-top:18px;border-top:1px solid var(--line)}
+#save-status{color:var(--muted);font-size:15px;font-weight:700}#demo-tag{color:#9c4c31;font-size:14px;font-weight:800}
+@media(max-width:660px){main{padding:18px 12px 80px}.panel{padding:22px 17px;border-radius:18px}.chapter-list{grid-template-columns:1fr}.btn{width:100%;justify-content:center}.actions .btn{width:100%}.topline{align-items:start}.stepnav button{width:100%}header{padding:13px 16px}#account{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}textarea{min-height:200px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="brand">BEATRIZ LAB<small>Mi cuaderno de investigación</small></div><div id="account"></div></header>
+<main>
+<section class="view panel" id="setup" hidden>
+ <div class="eyebrow">Preparación inicial</div><h1>Tu cuaderno todavía se está preparando.</h1>
+ <p>Estamos conectando un espacio privado para guardar tus respuestas de forma segura. Todavía no ingreses datos personales ni de pacientes.</p>
+ <div class="notice">Por ahora podés explorar una demostración. Lo que escribas o dictes allí <strong>no se guardará</strong>.</div>
+ <button id="try-demo" class="btn primary big">Ver demostración</button>
+</section>
+<section class="view panel" id="login" hidden>
+ <div class="eyebrow">Acceso privado</div><h1>Hola, Beatriz.</h1>
+ <p>Este es tu espacio personal. Para entrar, escribí tu correo electrónico. Te enviaremos un enlace para que no tengas que recordar una contraseña.</p>
+ <label for="email">Tu correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="tuemail@ejemplo.com">
+ <div class="actions"><button class="btn primary big" id="send-link">Enviar enlace para entrar</button></div>
+ <p class="small muted" style="margin-top:20px">Solo pueden ingresar personas autorizadas previamente.</p>
+</section>
+<section class="view" id="home" hidden>
+ <div class="panel">
+  <div class="eyebrow">Entrevista de conocimiento</div><h1>Hola, Beatriz.</h1>
+  <p>Este espacio es para guardar tus conocimientos, tus investigaciones y tu experiencia.</p>
+  <p>Podés contar todo con tus propias palabras. <strong>No hay respuestas correctas ni incorrectas.</strong> Si te cansás, podés continuar otro día.</p>
+  <div class="info">Vas a encontrar una sola pregunta por vez. Podés hablar, escribir o pasar una pregunta para más adelante.</div>
+  <div id="demo-warning" class="notice" hidden><strong>Demostración:</strong> tus respuestas no se guardan. No incluyas nombres de pacientes ni información privada.</div>
+  <div class="eyebrow">Tu avance</div><div id="progress-copy" class="small muted">0 de 20 preguntas con respuesta</div><div class="progress-wrap"><div id="home-progress" class="progress"></div></div>
+  <div class="actions"><button class="btn primary big" id="begin">Comenzar o continuar</button><button id="logout" class="btn neutral">Salir</button></div>
+ </div>
+ <h2 style="margin:28px 0 14px">Elegí un tema</h2><div id="chapters" class="chapter-list"></div>
+</section>
+<section class="view" id="question" hidden>
+ <div class="panel">
+  <div class="topline"><span id="section-name"></span><span id="position"></span></div>
+  <div class="progress-wrap"><div id="question-progress" class="progress"></div></div>
+  <h1 id="question-text"></h1><p id="question-help" class="muted"></p>
+  <button class="btn neutral" id="read-aloud">Escuchar esta pregunta</button>
+  <div class="voicebox">
+   <button class="btn primary big" id="mic" aria-pressed="false">Hablar</button>
+   <p id="voice-help">Tocá «Hablar» y contanos con tus palabras. Después tocá «Detener».</p>
+   <p id="voice-preview" class="muted small" aria-live="polite"></p>
+  </div>
+  <label for="answer">Tu respuesta</label>
+  <textarea id="answer" placeholder="Tu respuesta aparecerá acá. También podés escribir o utilizar el micrófono del teclado."></textarea>
+  <div id="save-status" role="status">Sin cambios</div>
+  <div class="files" id="files-panel">
+   <label for="attachment">¿Querés agregar una foto, cuadro, planilla o documento?</label>
+   <input id="attachment" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.csv,.xls,.xlsx,image/jpeg,image/png,image/webp,application/pdf">
+   <p class="small muted" style="margin-top:10px">Máximo 10 MB por archivo. No adjuntes información que identifique a pacientes en esta entrevista.</p>
+   <div id="attachment-list"></div>
+  </div>
+  <div class="stepnav">
+   <button id="back" class="btn neutral">Anterior</button>
+   <button id="later" class="btn neutral">Dejar para después</button>
+   <button id="save-next" class="btn primary big">Guardar y seguir</button>
+  </div>
+  <div class="actions"><button id="go-home" class="btn neutral">Volver al inicio</button></div>
+ </div>
+</section>
+<div id="msg" role="status" aria-live="polite"></div>
+</main>
+<script src="./config.js"></script>
+<script type="module">
+const SECTIONS=[
+ {name:"Tu trayectoria y la Terapia Regenerativa",qs:[
+  ["A1","¿Qué es la Terapia Regenerativa y cómo nació?","Contame cómo empezó y qué buscás lograr con ella."],
+  ["A2","¿Qué aprendiste durante todos estos años y qué ideas desarrollaste vos?","Podés contarme las etapas más importantes de tu formación y tus descubrimientos."],
+  ["A3","¿Cómo relacionás la salud física, mental y espiritual en tu trabajo?","Explicalo con los conceptos que uses habitualmente."]]},
+ {name:"Cómo querés organizar tu manual",qs:[
+  ["B1","¿Qué querés guardar en cada una de las ocho secciones del manual?","Sangre, Óseo, Cerebro, Músculos y articulaciones, Órganos, Patologías, Piel y Sentidos."],
+  ["B2","Cuando hablás de una «distorsión», ¿qué significa exactamente para vos?","¿Cómo la identificás? Podés poner un ejemplo."],
+  ["B3","Si buscás una condición en tu manual, ¿qué información necesitás ver?","Por ejemplo: nombre, observaciones, procedimiento TR, imágenes y evolución."]]},
+ {name:"Tus consultas",qs:[
+  ["C1","Contame cómo es una primera consulta, desde que llega la persona hasta que termina.","¿Qué le preguntás? ¿Qué observás? ¿Qué anotás?"],
+  ["C2","¿Cómo decidís qué técnicas usar y cuándo cambiarlas o derivar?","Contame con tus palabras cómo tomás esas decisiones."],
+  ["C3","¿Cómo seguís los cambios de una persona a lo largo del tiempo?","¿Cómo distinguís lo que mejoró, lo que no cambió y lo que no sabés todavía?"]]},
+ {name:"Tus herramientas y materiales",qs:[
+  ["D1","¿Qué equipos y medidores utilizás actualmente?","Si podés, contame marca o nombre, qué miden y qué resultados muestran."],
+  ["D2","¿Qué técnicas de acupuntura y otras prácticas utilizás?","Contame cómo las registrás y qué esquemas necesitás consultar."],
+  ["D3","¿Qué cuadros, planillas, fotografías y documentos usás más seguido?","¿Cuáles te gustaría ver juntos en la tablet?"]]},
+ {name:"Tus investigaciones",qs:[
+  ["E1","Cuando se te ocurre una idea nueva, ¿cómo la investigás?","¿Cómo nacen tus hipótesis y qué hacés para ponerlas a prueba?"],
+  ["E2","¿Qué observaciones y mediciones te ayudan a evaluar los resultados?","¿Usás anotaciones, aparatos, fotografías, escalas u otros métodos?"],
+  ["E3","¿Recordás una técnica que hayas modificado con el tiempo?","Contame qué cambiaste, por qué y cómo te gustaría conservar las versiones anteriores."]]},
+ {name:"Tu tablet y tus modelos",qs:[
+  ["F1","Durante una consulta, ¿cómo te gustaría encontrar información en la tablet?","Imaginá que buscás un dato importante: ¿qué te resultaría más fácil?"],
+  ["F2","¿Qué querés mantener privado y qué te gustaría compartir o publicar?","Por ejemplo, tus notas, tus métodos y tu futuro manual."],
+  ["F3","¿Cuáles son las tres funciones que más te gustaría tener primero?","Podés contar qué es lo que más tiempo te lleva hoy."],
+  ["F4","¿Cómo nació el Modelo 369 y qué representa cada parte?","¿Cómo se relaciona, si es que se relaciona, con tu investigación actual?"],
+  ["F5","¿Qué otros diagramas, teorías o modelos tuyos te gustaría conservar?","Contame cuáles existen y cómo los usás."]]}
+];
+const QUESTIONS=SECTIONS.flatMap((s,i)=>s.qs.map(q=>({id:q[0],text:q[1],help:q[2],section:s.name,sectionIndex:i})));
+let client=null,user=null,demo=false,index=0,recognizer=null,recording=false,answerMap={},lastSaved={},writes=Promise.resolve(),saveTimer=null,configured=false;
+const $=id=>document.getElementById(id);
+function show(v){for(const e of document.querySelectorAll(".view"))e.hidden=e.id!==v;message("");window.scrollTo({top:0,behavior:"instant"});}
+function message(t,bad=false){$("msg").textContent=t;$("msg").className=bad?"error":"";}
+function status(t,bad=false){$("save-status").textContent=t;$("save-status").style.color=bad?"#a13c30":"#50675f";}
+function percent(x,y){return String(Math.round(x/y*100))+"%";}
+async function init(){
+ const conf=window.BEATRIZ_CONFIG||{};
+ configured=Boolean(conf.url&&conf.publishableKey);
+ if(!configured){show("setup");return;}
+ try{
+  const m=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/+esm");
+  client=m.createClient(conf.url,conf.publishableKey,{auth:{detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+  const r=await client.auth.getSession();
+  if(r.error)throw r.error;
+  user=r.data.session?.user||null;
+  client.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;if(user)loadAnswers();else show("login");}});
+  if(user)await loadAnswers();else show("login");
+ }catch(e){show("setup");message("No se pudo conectar el espacio privado. Probá más tarde.",true);}
+}
+async function loadAnswers(){
+ if(demo){renderHome();return;}
+ if(!user||!client){show("login");return;}
+ const r=await client.from("beatriz_entrevista_respuestas").select("clave,texto,estado").eq("owner_id",user.id);
+ if(r.error){show("login");message("No se pudieron cargar tus respuestas. Avisale a Náwel antes de continuar.",true);return;}
+ answerMap={};lastSaved={};
+ for(const row of r.data){answerMap[row.clave]=row.texto||"";lastSaved[row.clave]=row.texto||"";}
+ $("account").textContent="Espacio privado";
+ renderHome();
+}
+function renderHome(){
+ show("home");$("demo-warning").hidden=!demo;$("account").textContent=demo?"MODO DEMOSTRACIÓN":"Espacio privado";
+ const done=QUESTIONS.filter(q=>(answerMap[q.id]||"").trim()).length;
+ $("progress-copy").textContent=done+" de "+QUESTIONS.length+" preguntas con respuesta";
+ $("home-progress").style.width=percent(done,QUESTIONS.length);
+ const host=$("chapters");host.replaceChildren();
+ SECTIONS.forEach((s,i)=>{
+  const b=document.createElement("button");b.className="chapter";b.type="button";
+  const st=document.createElement("strong");st.textContent=(i+1)+". "+s.name;
+  const count=s.qs.filter(q=>(answerMap[q[0]]||"").trim()).length;
+  const sub=document.createElement("small");sub.textContent=count+" de "+s.qs.length+" preguntas respondidas";
+  b.append(st,sub);b.onclick=()=>openQuestion(QUESTIONS.findIndex(q=>q.sectionIndex===i&&!(answerMap[q.id]||"").trim())>=0?QUESTIONS.findIndex(q=>q.sectionIndex===i&&!(answerMap[q.id]||"").trim()):QUESTIONS.findIndex(q=>q.sectionIndex===i));
+  host.append(b);
+ });
+}
+function stopSpeech(){
+ if(recognizer){try{recognizer.stop();}catch(e){}}
+ recording=false;$("mic").textContent="Hablar";$("mic").setAttribute("aria-pressed","false");
+}
+async function openQuestion(n){
+ stopSpeech();clearTimeout(saveTimer);index=Math.min(Math.max(n,0),QUESTIONS.length-1);
+ const q=QUESTIONS[index];show("question");
+ $("section-name").textContent=q.section;$("position").textContent=(index+1)+" de "+QUESTIONS.length;
+ $("question-progress").style.width=percent(index+1,QUESTIONS.length);
+ $("question-text").textContent=q.text;$("question-help").textContent=q.help;
+ $("answer").value=answerMap[q.id]||"";status(demo?"Demostración: sin guardado":"Todos los cambios se guardan en tu espacio privado.");
+ $("back").disabled=index===0;$("save-next").textContent=index===QUESTIONS.length-1?"Guardar y terminar":"Guardar y seguir";
+ $("mic").textContent="Hablar";$("voice-preview").textContent="";
+ const supported=Boolean(window.SpeechRecognition||window.webkitSpeechRecognition);
+ $("mic").hidden=!supported;$("voice-help").textContent=supported?"Tocá «Hablar», hablá con tranquilidad y tocá «Detener» al terminar.":"Usá el micrófono del teclado para dictar, o escribí tu respuesta.";
+ $("files-panel").hidden=demo;
+ if(!demo)await listAttachments();
+}
+function nextUnanswered(){const v=QUESTIONS.findIndex(q=>!(answerMap[q.id]||"").trim());return v<0?0:v;}
+async function saveCurrent(){
+ clearTimeout(saveTimer);const q=QUESTIONS[index],value=$("answer").value;
+ answerMap[q.id]=value;
+ if(demo){status("Demostración: no se guarda.");return true;}
+ if(!client||!user){status("No hay conexión con tu espacio privado.",true);return false;}
+ if(lastSaved[q.id]===value){status("Guardado");return true;}
+ const id=user.id;
+ status("Guardando…");
+ const job=async()=>{
+  const r=await client.from("beatriz_entrevista_respuestas").upsert({owner_id:id,clave:q.id,texto:value,estado:"borrador",updated_at:new Date().toISOString()},{onConflict:"owner_id,clave"});
+  if(r.error)throw r.error;
+  lastSaved[q.id]=value;
+ };
+ writes=writes.catch(()=>{}).then(job);
+ try{await writes;status("Guardado correctamente");return true;}catch(e){status("No se pudo guardar. Revisá tu conexión y volvé a tocar Guardar.",true);return false;}
+}
+$("answer").addEventListener("input",()=>{
+ answerMap[QUESTIONS[index].id]=$("answer").value;
+ if(demo){status("Demostración: los datos no se guardan.");return;}
+ status("Cambios pendientes");
+ clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveCurrent();},1300);
+});
+async function move(n){stopSpeech();const ok=await saveCurrent();if(!ok)return;if(n<QUESTIONS.length)await openQuestion(n);else renderHome();}
+$("save-next").onclick=()=>move(index+1);
+$("back").onclick=()=>move(index-1);
+$("later").onclick=()=>move(index+1);
+$("go-home").onclick=async()=>{stopSpeech();if(await saveCurrent())renderHome();};
+$("begin").onclick=()=>openQuestion(nextUnanswered());
+$("try-demo").onclick=()=>{demo=true;answerMap={};lastSaved={};renderHome();};
+$("logout").onclick=async()=>{if(demo){demo=false;answerMap={};show("setup");return;}await client?.auth.signOut();user=null;show("login");};
+$("send-link").onclick=async()=>{
+ const email=$("email").value.trim();if(!email){message("Escribí tu correo electrónico.",true);return;}
+ $("send-link").disabled=true;message("Enviando enlace…");
+ try{
+  const r=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+window.location.pathname}});
+  if(r.error)throw r.error;
+  message("Listo. Revisá tu correo y tocá el enlace para entrar.");
+ }catch(e){message("No pudimos enviar el enlace. Verificá el correo o consultá a Náwel.",true);}
+ finally{$("send-link").disabled=false;}
+};
+$("read-aloud").onclick=()=>{
+ if(!("speechSynthesis" in window)){message("Este navegador no puede leer la pregunta en voz alta.",true);return;}
+ speechSynthesis.cancel();const t=new SpeechSynthesisUtterance(QUESTIONS[index].text+" "+QUESTIONS[index].help);t.lang="es-AR";t.rate=.9;speechSynthesis.speak(t);
+};
+$("mic").onclick=()=>{
+ if(recording){stopSpeech();return;}
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){message("No hay dictado disponible. Podés usar el micrófono del teclado.",true);return;}
+ recognizer=new R();recognizer.lang="es-AR";recognizer.continuous=true;recognizer.interimResults=true;
+ recognizer.onresult=e=>{
+  let final="",interim="";
+  for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)final+=e.results[i][0].transcript+" ";else interim+=e.results[i][0].transcript;}
+  if(final){const el=$("answer");el.value=(el.value.trim()?el.value.trim()+" ":"")+final.trim();el.dispatchEvent(new Event("input"));}
+  $("voice-preview").textContent=interim?"Escuchando: "+interim:"Estoy escuchando…";
+ };
+ recognizer.onerror=e=>{stopSpeech();$("voice-preview").textContent="No se pudo usar el micrófono. También podés utilizar el dictado del teclado.";};
+ recognizer.onend=()=>{stopSpeech();$("voice-preview").textContent="Dictado detenido. Podés revisar el texto."};
+ try{recognizer.start();recording=true;$("mic").textContent="Detener";$("mic").setAttribute("aria-pressed","true");$("voice-preview").textContent="Estoy escuchando…";}catch(e){stopSpeech();message("No se pudo iniciar el micrófono.",true);}
+};
+async function listAttachments(){
+ $("attachment-list").replaceChildren();
+ if(!client||!user)return;
+ const folder=user.id+"/"+QUESTIONS[index].id;
+ const r=await client.storage.from("beatriz-private").list(folder,{limit:50});
+ if(r.error){message("No se pudieron mostrar los archivos adjuntos.",true);return;}
+ for(const file of r.data||[]){
+  if(file.name.startsWith("."))continue;
+  const div=document.createElement("div");div.className="file-row";
+  const label=document.createElement("span");label.textContent=file.name;
+  const btn=document.createElement("button");btn.className="btn neutral";btn.style.minHeight="42px";btn.style.fontSize="15px";btn.textContent="Ver archivo";
+  btn.onclick=async()=>{const x=await client.storage.from("beatriz-private").createSignedUrl(folder+"/"+file.name,60);if(x.error)message("No se pudo abrir el archivo.",true);else window.open(x.data.signedUrl,"_blank","noopener,noreferrer");};
+  div.append(label,btn);$("attachment-list").append(div);
+ }
+}
+$("attachment").addEventListener("change",async e=>{
+ const files=Array.from(e.target.files||[]);e.target.value="";
+ if(demo||!client||!user)return;
+ if(!await saveCurrent())return;
+ for(const f of files){
+  if(f.size>10*1024*1024){message("El archivo "+f.name+" es demasiado grande (máximo 10 MB).",true);continue;}
+  const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);
+  const path=user.id+"/"+QUESTIONS[index].id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+safe;
+  message("Subiendo "+f.name+"…");
+  const r=await client.storage.from("beatriz-private").upload(path,f,{upsert:false,contentType:f.type||"application/octet-stream"});
+  if(r.error){message("No se pudo subir "+f.name+".",true);continue;}
+  message("Archivo agregado correctamente.");
+ }
+ await listAttachments();
+});
+window.addEventListener("beforeunload",e=>{if(!demo&&user&&lastSaved[QUESTIONS[index]?.id]!==$("answer").value&&$("question").hidden===false){e.preventDefault();e.returnValue="";}});
+init();
+</script>
+</body></html>

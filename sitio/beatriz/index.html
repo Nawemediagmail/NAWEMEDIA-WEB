@@ -45,17 +45,12 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
 <header><div class="brand">BEATRIZ LAB<small>Mi cuaderno de investigación</small></div><div id="account"></div></header>
 <main>
 <section class="view panel" id="setup" hidden>
- <div class="eyebrow">Preparación inicial</div><h1>Tu cuaderno todavía se está preparando.</h1>
- <p>Estamos conectando un espacio privado para guardar tus respuestas de forma segura. Todavía no ingreses datos personales ni de pacientes.</p>
- <div class="notice">Por ahora podés explorar una demostración. Lo que escribas o dictes allí <strong>no se guardará</strong>.</div>
- <button id="try-demo" class="btn primary big">Ver demostración</button>
-</section>
-<section class="view panel" id="login" hidden>
- <div class="eyebrow">Acceso privado</div><h1>Hola, Beatriz.</h1>
- <p>Este es tu espacio personal. Para entrar, escribí tu correo electrónico. Te enviaremos un enlace para que no tengas que recordar una contraseña.</p>
- <label for="email">Tu correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="tuemail@ejemplo.com">
- <div class="actions"><button class="btn primary big" id="send-link">Enviar enlace para entrar</button><button class="btn neutral" id="try-demo-login">Ver demostración (sin guardar)</button></div>
- <p class="small muted" style="margin-top:20px">Solo pueden acceder personas autorizadas. Abrí el correo desde esta misma tablet para ingresar fácilmente.</p>
+ <div class="eyebrow">Tu cuaderno personal</div>
+ <h1 id="setup-title">Hola, Beatriz.</h1>
+ <p id="setup-help">Para comenzar, abrí el enlace privado que te enviamos. No necesitás escribir tu correo ni recordar una contraseña.</p>
+ <div class="info">Tus respuestas se guardan mientras el enlace esté vigente. Si te cansás, podés continuar más tarde desde el mismo mensaje.</div>
+ <div class="notice">También podés explorar una demostración, pero <strong>la demostración no guarda respuestas ni audios</strong>.</div>
+ <button id="try-demo" class="btn primary big">Ver demostración (sin guardar)</button>
 </section>
 <section class="view" id="home" hidden>
  <div class="panel">
@@ -143,38 +138,85 @@ function show(v){for(const e of document.querySelectorAll(".view"))e.hidden=e.id
 function message(t,bad=false){$("msg").textContent=t;$("msg").className=bad?"error":"";}
 function status(t,bad=false){$("save-status").textContent=t;$("save-status").style.color=bad?"#a13c30":"#50675f";}
 function percent(x,y){return String(Math.round(x/y*100))+"%";}
+let tempToken=null,tempMode=false,tempExpiresAt=null;
+function apiUrl(){
+ const base=(window.BEATRIZ_CONFIG?.url||"").replace(/\/$/,"");
+ return base+"/functions/v1/beatriz-entrevista-temporal";
+}
+function saveTokenFromLink(){
+ const u=new URL(location.href);
+ const fromLink=new URLSearchParams(u.hash.slice(1)).get("acceso");
+ if(fromLink){
+  // Fragmento: nunca se transmite con la URL HTTP.
+  history.replaceState(null,"",u.pathname+u.search);
+  if(/^[A-Za-z0-9_-]{43}$/.test(fromLink)){
+   try{sessionStorage.setItem("beatriz_temp_token",fromLink)}catch(e){}
+   return fromLink;
+  }
+  return null;
+ }
+ try{return sessionStorage.getItem("beatriz_temp_token")}catch(e){return null}
+}
+async function temporalRequest(op,fields={}){
+ if(!tempToken)throw new Error("Abrí el enlace privado para continuar.");
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),25000);
+ try{
+  const response=await fetch(apiUrl(),{
+   method:"POST",mode:"cors",cache:"no-store",referrerPolicy:"no-referrer",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({token:tempToken,op,...fields}),
+   signal:controller.signal
+  });
+  const json=await response.json().catch(()=>({}));
+  if(!response.ok||!json.ok){
+   if(response.status===403)try{sessionStorage.removeItem("beatriz_temp_token")}catch(e){}
+   throw new Error(json.error||"No se pudo conectar con el cuaderno.");
+  }
+  return json;
+ }catch(e){if(e?.name==="AbortError")throw new Error("La conexión tardó demasiado. Verificá internet y volvé a intentar.");throw e}
+ finally{clearTimeout(timeout)}
+}
+async function temporalUpload(clave,blob,nombre=""){
+ if(!tempToken)throw new Error("Falta el enlace privado.");
+ if(blob.size>9500000||!blob.size)throw new Error("Este archivo es demasiado grande. Máximo 9 MB.");
+ const mime=(blob.type||"").split(";")[0]||"application/octet-stream";
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),90000);
+ try{
+  const response=await fetch(apiUrl()+"?accion=archivo",{
+   method:"POST",mode:"cors",cache:"no-store",referrerPolicy:"no-referrer",
+   headers:{"Content-Type":mime,"x-beatriz-token":tempToken,"x-beatriz-clave":clave},
+   body:blob,signal:controller.signal
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"No se pudo subir "+(nombre||"la grabación")+".");
+  return data;
+ }finally{clearTimeout(timeout)}
+}
 async function init(){
  const conf=window.BEATRIZ_CONFIG||{};
- configured=Boolean(conf.url&&conf.publishableKey);
+ configured=Boolean(conf.url);
  if(!configured){show("setup");return;}
+ tempToken=saveTokenFromLink();
+ if(!tempToken){show("setup");return;}
  try{
-  const m=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm");
-  client=m.createClient(conf.url,conf.publishableKey,{auth:{detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
-  const r=await client.auth.getSession();
-  if(r.error)throw r.error;
-  user=r.data.session?.user||null;
-  client.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;if(user)loadAnswers();else show("login");}});
-  if(user)await loadAnswers();else show("login");
- }catch(e){show("setup");message("No se pudo conectar el espacio privado. Probá más tarde.",true);}
-}
-async function loadAnswers(){
- if(demo){renderHome();return;}
- if(!user||!client){show("login");return;}
- const allowed=await client.from("beatriz_autorizados").select("activo").limit(1);
- if(allowed.error || !allowed.data?.some(a=>a.activo)){
-   await client.auth.signOut();user=null;show("login");
-   message("Este correo todavía no tiene acceso a BEATRIZ LAB. Avisale a Náwel.",true);
-   return;
+  const data=await temporalRequest("load");
+  tempMode=true;tempExpiresAt=data.expira;
+  answerMap={};lastSaved={};
+  for(const row of data.respuestas||[]){
+   answerMap[row.clave]=row.texto||"";
+   lastSaved[row.clave]=row.texto||"";
+  }
+  renderHome();
+ }catch(e){
+  tempMode=false;show("setup");
+  $("setup-title").textContent="Este enlace no está disponible.";
+  $("setup-help").textContent=(e.message||"No se pudo abrir el enlace.")+" Pedile a Náwel un enlace nuevo si es necesario.";
  }
- const r=await client.from("beatriz_entrevista_respuestas").select("clave,texto,estado").eq("owner_id",user.id);
- if(r.error){show("login");message("No se pudieron cargar tus respuestas. Avisale a Náwel antes de continuar.",true);return;}
- answerMap={};lastSaved={};
- for(const row of r.data){answerMap[row.clave]=row.texto||"";lastSaved[row.clave]=row.texto||"";}
- $("account").textContent="Espacio privado";
- renderHome();
 }
 function renderHome(){
- show("home");$("demo-warning").hidden=!demo;$("account").textContent=demo?"MODO DEMOSTRACIÓN":"Espacio privado";
+ show("home");$("demo-warning").hidden=!demo;$("account").textContent=demo?"MODO DEMOSTRACIÓN":tempMode?"ACCESO PRIVADO":"Espacio personal";
  const done=QUESTIONS.filter(q=>(answerMap[q.id]||"").trim()).length;
  $("progress-copy").textContent=done+" de "+QUESTIONS.length+" preguntas con respuesta";
  $("home-progress").style.width=percent(done,QUESTIONS.length);
@@ -232,13 +274,13 @@ async function saveCurrent(){
  clearTimeout(saveTimer);const q=QUESTIONS[index],value=$("answer").value;
  answerMap[q.id]=value;
  if(demo){status("Demostración: no se guarda.");return true;}
- if(!client||!user){status("No hay conexión con tu espacio privado.",true);return false;}
+ if(!tempMode&&!client){status("No hay conexión con tu espacio privado.",true);return false;}
  if(lastSaved[q.id]===value){status("Guardado");return true;}
- const id=user.id;
+ const id=user?.id;
  status("Guardando…");
  const job=async()=>{
-  const r=await client.from("beatriz_entrevista_respuestas").upsert({owner_id:id,clave:q.id,texto:value,estado:"borrador",updated_at:new Date().toISOString()},{onConflict:"owner_id,clave"});
-  if(r.error)throw r.error;
+  if(tempMode)await temporalRequest("save",{clave:q.id,texto:value});
+  else {const r=await client.from("beatriz_entrevista_respuestas").upsert({owner_id:id,clave:q.id,texto:value,estado:"borrador",updated_at:new Date().toISOString()},{onConflict:"owner_id,clave"}); if(r.error)throw r.error;}
   lastSaved[q.id]=value;
  };
  writes=writes.catch(()=>{}).then(job);
@@ -273,16 +315,11 @@ $("go-home").onclick=async()=>{if(!await canLeaveQuestion())return;stopSpeech();
 $("begin").onclick=()=>openQuestion(nextUnanswered());
 $("try-demo").onclick=()=>{demo=true;answerMap={};lastSaved={};renderHome();};
 $("try-demo-login").onclick=()=>{demo=true;answerMap={};lastSaved={};renderHome();};
-$("logout").onclick=async()=>{if(demo){demo=false;answerMap={};show(configured?"login":"setup");return;}await client?.auth.signOut();user=null;show("login");};
-$("send-link").onclick=async()=>{
- const email=$("email").value.trim();if(!email){message("Escribí tu correo electrónico.",true);return;}
- $("send-link").disabled=true;message("Enviando enlace…");
- try{
-  const r=await client.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+window.location.pathname}});
-  if(r.error)throw r.error;
-  message("Listo. Revisá tu correo y tocá el enlace para entrar.");
- }catch(e){message("No pudimos enviar el enlace. Verificá el correo o consultá a Náwel.",true);}
- finally{$("send-link").disabled=false;}
+$("logout").onclick=()=>{
+ stopSpeech();stopReading();clearVoicePreview();
+ demo=false;tempMode=false;tempToken=null;tempExpiresAt=null;answerMap={};lastSaved={};
+ try{sessionStorage.removeItem("beatriz_temp_token")}catch(e){}
+ show("setup");
 };
 function voiceErrorMessage(code){
  const errors={

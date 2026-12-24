@@ -56,7 +56,10 @@ security definer
 set search_path = ''
 as $$
 begin
- if TG_OP = 'INSERT' or old.texto is distinct from new.texto or old.estado is distinct from new.estado then
+ if TG_OP = 'INSERT' then
+  insert into public.beatriz_entrevista_versiones(owner_id,clave,texto,estado)
+  values (new.owner_id,new.clave,new.texto,new.estado);
+ elsif old.texto is distinct from new.texto or old.estado is distinct from new.estado then
   insert into public.beatriz_entrevista_versiones(owner_id,clave,texto,estado)
   values (new.owner_id,new.clave,new.texto,new.estado);
  end if;

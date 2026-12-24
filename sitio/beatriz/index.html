@@ -135,7 +135,7 @@ async function init(){
  configured=Boolean(conf.url&&conf.publishableKey);
  if(!configured){show("setup");return;}
  try{
-  const m=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/+esm");
+  const m=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm");
   client=m.createClient(conf.url,conf.publishableKey,{auth:{detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
   const r=await client.auth.getSession();
   if(r.error)throw r.error;

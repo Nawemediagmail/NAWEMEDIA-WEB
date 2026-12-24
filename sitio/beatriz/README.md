@@ -5,7 +5,9 @@ Primera herramienta para Beatriz, licenciada en Psicología y autora de sus inve
 ## Interfaz
 - Una pregunta por pantalla y controles grandes.
 - 20 preguntas abiertas, en 6 capítulos. Se puede pasar, volver y continuar.
-- Botón Hablar con Web Speech API cuando está disponible; alternativa: micrófono del teclado Android.
+- Botón Hablar con reconocimiento de voz cuando está disponible. Si falla o no está soportado, pasa a «Grabar voz» (MediaRecorder) con escucha previa; para dictado de texto también se puede usar el micrófono del teclado Android.
+- Lectura de preguntas con SpeechSynthesis: informa inicio, finalización y errores; Chrome externo es la opción preferida cuando el navegador integrado no permite voz.
+- En modo demostración las grabaciones permanecen solamente en la pestaña actual; no se suben ni se transcriben.
 - Botón para escuchar la pregunta en voz alta.
 - Transcripción editable y autoguardado en Supabase cada 1,3 segundos.
 - Adjuntos privados de fotos, cuadros, planillas y documentos, 10 MB por archivo.
@@ -40,3 +42,10 @@ No ingresar identidades de pacientes, historias clínicas, datos médicos ni inf
 
 ## Estado
 La reutilización de la base de Miculka es temporal; no se almacenan historias clínicas. El despliegue web puede publicarse con acceso restringido, pero el uso real depende de habilitar Auth Redirect y validar sesión/guardado desde la tablet.
+
+## Corrección voz v0.2 (24/12/2026)
+- Botones de voz ahora informan errores directamente al lado de los controles.
+- `SpeechRecognition` puede fallar en navegadores embebidos, incluso si existe la API; la grabación `MediaRecorder` es alternativa explícita y no implica transcripción automática.
+- Si el dispositivo no autoriza micrófono o síntesis, se explica cómo abrir la aplicación en Chrome externo y se proporciona un botón para copiar el enlace.
+- Se añadió `audio/webm`, `audio/mp4` y `audio/ogg` al bucket privado `beatriz-private`, conservando el límite de 10 MB. Migración `beatriz_private_permitir_notas_de_voz_v02` aplicada y verificada.
+- Queda pendiente **prueba real de micrófono, TTS, subida y recuperación desde la tablet de Beatriz**; el navegador puede denegar esos permisos.

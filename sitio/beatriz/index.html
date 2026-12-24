@@ -504,8 +504,11 @@ $("mic").onclick=()=>{
  }
 };
 $("copy-link").onclick=async()=>{
- try{await navigator.clipboard.writeText("https://www.nawemedia.com/beatriz/");$("browser-tip").querySelector("p").textContent="Enlace copiado. Abrí Chrome y pegalo en la barra de direcciones."}
- catch(e){window.prompt("Copiá este enlace y abrilo en Chrome:","https://www.nawemedia.com/beatriz/")}
+ const link="https://www.nawemedia.com/beatriz/"+(tempToken?"#acceso="+tempToken:"");
+ try{
+  await navigator.clipboard.writeText(link);
+  $("browser-tip").querySelector("p").textContent="Enlace copiado. Abrí Google Chrome y pegalo en la barra de direcciones.";
+ }catch(e){window.prompt("Copiá este enlace y abrilo en Chrome:",link)}
 };
 async function listAttachments(){
  const questionId=QUESTIONS[index].id;

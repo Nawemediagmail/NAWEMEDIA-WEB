@@ -1,7 +1,25 @@
 -- BEATRIZ LAB / Entrevista inicial v0.1
--- Ejecutar SOLO en un proyecto Supabase independiente de los demás negocios.
+-- Aplicar en el Supabase existente miculka-logistica SOLO tras auditoría y autorización.
+-- No modifica tablas o funciones de Miculka; agrega objetos con prefijo beatriz_.
 -- Contiene datos de conocimiento personal, NO historias clínicas.
 begin;
+
+-- Acceso individual: solamente personas autorizadas manualmente.
+-- La tabla no concede escrituras al cliente, y cada usuario solo puede verse a sí mismo.
+create table if not exists public.beatriz_autorizados (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  activo boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.beatriz_autorizados enable row level security;
+revoke all on public.beatriz_autorizados from anon, authenticated;
+grant select on public.beatriz_autorizados to authenticated;
+create policy "Beatriz: verificar mi autorización"
+on public.beatriz_autorizados for select to authenticated
+using (user_id = (select auth.uid()));
+
+-- Después de invitarla por Auth, autorizarla explícitamente desde un SQL administrativo:
+-- insert into public.beatriz_autorizados(user_id) values ('UUID_DE_BEATRIZ');
 
 create table if not exists public.beatriz_entrevista_respuestas (
   owner_id uuid not null references auth.users(id) on delete cascade,
@@ -18,16 +36,16 @@ grant select,insert,update on public.beatriz_entrevista_respuestas to authentica
 
 create policy "Beatriz: leer mis respuestas"
 on public.beatriz_entrevista_respuestas for select to authenticated
-using (owner_id = (select auth.uid()));
+using (owner_id = (select auth.uid()) and exists (select 1 from public.beatriz_autorizados a where a.user_id = (select auth.uid()) and a.activo));
 
 create policy "Beatriz: crear mis respuestas"
 on public.beatriz_entrevista_respuestas for insert to authenticated
-with check (owner_id = (select auth.uid()));
+with check (owner_id = (select auth.uid()) and exists (select 1 from public.beatriz_autorizados a where a.user_id = (select auth.uid()) and a.activo));
 
 create policy "Beatriz: actualizar mis respuestas"
 on public.beatriz_entrevista_respuestas for update to authenticated
 using (owner_id = (select auth.uid()))
-with check (owner_id = (select auth.uid()));
+with check (owner_id = (select auth.uid()) and exists (select 1 from public.beatriz_autorizados a where a.user_id = (select auth.uid()) and a.activo));
 
 create table if not exists public.beatriz_entrevista_versiones (
   id bigint generated always as identity primary key,
@@ -44,7 +62,7 @@ revoke all on public.beatriz_entrevista_versiones from anon,authenticated;
 grant select on public.beatriz_entrevista_versiones to authenticated;
 create policy "Beatriz: leer mis versiones"
 on public.beatriz_entrevista_versiones for select to authenticated
-using (owner_id = (select auth.uid()));
+using (owner_id = (select auth.uid()) and exists (select 1 from public.beatriz_autorizados a where a.user_id = (select auth.uid()) and a.activo));
 
 create schema if not exists beatriz_private;
 revoke all on schema beatriz_private from public,anon,authenticated;
@@ -82,6 +100,7 @@ on storage.objects for insert to authenticated
 with check (
  bucket_id = 'beatriz-private'
  and (storage.foldername(name))[1] = (select auth.uid())::text
+ and exists (select 1 from public.beatriz_autorizados a where a.user_id = (select auth.uid()) and a.activo)
 );
 
 create policy "Beatriz: ver mis archivos"
@@ -89,6 +108,7 @@ on storage.objects for select to authenticated
 using (
  bucket_id = 'beatriz-private'
  and (storage.foldername(name))[1] = (select auth.uid())::text
+ and exists (select 1 from public.beatriz_autorizados a where a.user_id = (select auth.uid()) and a.activo)
 );
 
 commit;

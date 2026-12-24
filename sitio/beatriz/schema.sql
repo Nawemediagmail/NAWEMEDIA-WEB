@@ -31,7 +31,7 @@ create table if not exists public.beatriz_entrevista_respuestas (
   primary key (owner_id, clave)
 );
 alter table public.beatriz_entrevista_respuestas enable row level security;
-revoke all on public.beatriz_entrevista_respuestas from anon;
+revoke all on public.beatriz_entrevista_respuestas from anon, authenticated;
 grant select,insert,update on public.beatriz_entrevista_respuestas to authenticated;
 
 create policy "Beatriz: leer mis respuestas"
@@ -44,7 +44,7 @@ with check (owner_id = (select auth.uid()) and exists (select 1 from public.beat
 
 create policy "Beatriz: actualizar mis respuestas"
 on public.beatriz_entrevista_respuestas for update to authenticated
-using (owner_id = (select auth.uid()))
+using (owner_id = (select auth.uid()) and exists (select 1 from public.beatriz_autorizados a where a.user_id = (select auth.uid()) and a.activo))
 with check (owner_id = (select auth.uid()) and exists (select 1 from public.beatriz_autorizados a where a.user_id = (select auth.uid()) and a.activo));
 
 create table if not exists public.beatriz_entrevista_versiones (

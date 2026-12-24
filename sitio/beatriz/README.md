@@ -1,51 +1,37 @@
-# BEATRIZ LAB — Entrevista por voz v0.1
+# BEATRIZ LAB — Entrevista por voz v0.3 (24/12/2026)
 
-Primera herramienta para Beatriz, licenciada en Psicología y autora de sus investigaciones en Terapia Regenerativa.
+Cuestionario de 20 preguntas abiertas en seis capítulos, pensado para Beatriz, con una pregunta por pantalla, botones grandes, dictado, grabación de voz y lectura en español. El botón de lectura utiliza un **guion ampliado de explicación oral** diferente del enunciado breve visible.
 
-## Interfaz
-- Una pregunta por pantalla y controles grandes.
-- 20 preguntas abiertas, en 6 capítulos. Se puede pasar, volver y continuar.
-- Botón Hablar con reconocimiento de voz cuando está disponible. Si falla o no está soportado, pasa a «Grabar voz» (MediaRecorder) con escucha previa; para dictado de texto también se puede usar el micrófono del teclado Android.
-- Lectura de preguntas con SpeechSynthesis: informa inicio, finalización y errores; Chrome externo es la opción preferida cuando el navegador integrado no permite voz.
-- En modo demostración las grabaciones permanecen solamente en la pestaña actual; no se suben ni se transcriben.
-- Botón para escuchar la pregunta en voz alta.
-- Transcripción editable y autoguardado en Supabase cada 1,3 segundos.
-- Adjuntos privados de fotos, cuadros, planillas y documentos, 10 MB por archivo.
-- El modo demo **no guarda respuestas** y no debe utilizarse con datos personales.
+## Acceso temporal sin correo electrónico
 
-## Ruta
-`sitio/beatriz/index.html` -> `https://www.nawemedia.com/beatriz/`
-Integrar en el Vercel existente sin cambiar la home ni Modelo 369.
+- Abrir el enlace **privado** enviado a Beatriz: `https://www.nawemedia.com/beatriz/#acceso=<TOKEN>`.
+- El token es aleatorio de 256 bits, **no figura en este repositorio ni en el código fuente**. Solamente su hash SHA-256 está en la tabla `public.beatriz_temporal_accesos` del Supabase existente `miculka-logistica`.
+- El token llega al navegador en un fragmento URL (el servidor HTTP no lo recibe en la URL). La app lo guarda solo en `sessionStorage` y lo retira de la barra de direcciones. A partir de ahí, lo envía en el cuerpo de solicitudes POST al servicio privado.
+- El enlace es una **credencial transferible**: quien lo reciba tendrá acceso a las respuestas mientras no venza. No afirmar que un enlace es imposible de filtrar.
+- Acceso vigente durante 48 horas, hasta **26/12/2026 18:57 UTC** (15:57 en Argentina). Se puede revocar manualmente mediante `update public.beatriz_temporal_accesos set revoked_at=now() where workspace_id='<UUID_INTERNO>'`. No borrar datos antes de exportarlos.
+- En el enlace público sin fragmento solo hay una demostración que **no guarda** respuestas ni audio. El sistema de autenticación de Miculka no se modifica.
 
-## Implementación verificada — 24/12/2026
-- Reutilizado el proyecto Supabase activo `miculka-logistica`, por limitación de cantidad de proyectos.
-- Migración `beatriz_lab_entrevista_v01_aislado` aplicada correctamente.
-- Tablas `beatriz_autorizados`, `beatriz_entrevista_respuestas` y `beatriz_entrevista_versiones` con RLS.
-- Bucket `beatriz-private` privado con límite 10 MB por archivo y MIME permitidos.
-- Correo de Beatriz autorizado mediante SQL administrativo. El correo **no** está guardado en el repositorio.
-- Configurado `config.js` con URL de Supabase y clave publicable, nunca secreta.
-- Pruebas SQL con JWT simulado: correo autorizado ve permiso, correo no autorizado no ve permiso; ninguno ve recorridos/paradas/facturas de Miculka.
-- Código web en rama y vista previa Vercel probada por HTTP (200). SDK fijado a 2.121.0.
+## Almacenamiento temporal
 
-## Antes de habilitar a Beatriz
-1. En el panel Supabase **Authentication → URL Configuration**, agregar `https://www.nawemedia.com/beatriz/` a **Redirect URLs**, sin cambiar la URL principal ni las demás permitidas.
-2. Verificar que Auth admita alta por email+enlace. La app usa `signInWithOtp` con `shouldCreateUser:true`, pero solo el correo autorizado en `beatriz_autorizados` puede acceder a la base.
-3. Hacer una prueba real de correo, sesión, guardado y recuperación de respuesta, adjuntos, y prueba negativa de otra cuenta.
-4. Validar micrófono en la tablet de Beatriz. Web Speech es soporte variable; si falla, dictar con micrófono del teclado. **El audio no se conserva**, solo la transcripción editada.
-5. No incorporar nombres ni datos identificables de pacientes. Para historias clínicas se requiere una arquitectura de privacidad distinta.
+- Supabase compartido: `miculka-logistica`, sin alterar las tablas operativas de Miculka.
+- Nuevas tablas `beatriz_temporal_accesos`, `beatriz_temporal_respuestas` y `beatriz_temporal_versiones`. RLS activado y ningún permiso de lectura para `anon` ni `authenticated`.
+- El servicio `beatriz-entrevista-temporal` de Supabase Edge Functions verifica el token, la vigencia, el origen permitido y el tipo de operación. Solamente después usa la clave de servicio **del entorno de servidor**, nunca en la página web.
+- Código fuente del servicio: `backend/edge-function.ts`. Desplegado en el Supabase existente con `verify_jwt=false` porque realiza su propia validación de credencial por cada solicitud.
+- Audios y adjuntos en bucket privado `beatriz-private`, bajo `temporal/<workspace>/.../`. Formatos de audio `webm`, `mp4`, `ogg`, imágenes, PDF, CSV y Excel. Límite efectivo de carga: 9,5 MB por archivo.
+- La opción «Grabar voz» conserva el audio **sin transcribirlo** y registra un marcador textual para contabilizar esa pregunta como respondida. El modo demostración no carga archivos.
 
-### Reversibilidad
-Las estructuras nuevas están identificadas con `beatriz_` y `beatriz-private`. No se modificó ninguna tabla preexistente de Miculka. No eliminar estos objetos si ya contienen respuestas; exportarlos primero.
+## Verificaciones realizadas
 
-## Datos y privacidad
-No ingresar identidades de pacientes, historias clínicas, datos médicos ni información de terceros. Esta entrevista inicial sirve exclusivamente para relevar la metodología profesional de Beatriz. Datos sensibles requieren otro sistema con garantías adicionales.
+- Endpoint real de acceso válido devolvió `200` con lista de respuestas y vencimiento.
+- Se probó una escritura ficticia a través del endpoint: HTTP `200`; se comprobó en base de datos y luego se borró esa respuesta y su versión de prueba.
+- Token inválido devolvió `403`.
+- Se verificaron RLS y ausencia de privilegios directos para cuentas anónimas y autenticadas.
+- Quedan pendientes pruebas funcionales de grabación/subida y lectura en voz alta en la tablet real, además de validar recarga y continuidad después de cerrar Chrome.
 
-## Estado
-La reutilización de la base de Miculka es temporal; no se almacenan historias clínicas. El despliegue web puede publicarse con acceso restringido, pero el uso real depende de habilitar Auth Redirect y validar sesión/guardado desde la tablet.
+## Alcance de privacidad
 
-## Corrección voz v0.2 (24/12/2026)
-- Botones de voz ahora informan errores directamente al lado de los controles.
-- `SpeechRecognition` puede fallar en navegadores embebidos, incluso si existe la API; la grabación `MediaRecorder` es alternativa explícita y no implica transcripción automática.
-- Si el dispositivo no autoriza micrófono o síntesis, se explica cómo abrir la aplicación en Chrome externo y se proporciona un botón para copiar el enlace.
-- Se añadió `audio/webm`, `audio/mp4` y `audio/ogg` al bucket privado `beatriz-private`, conservando el límite de 10 MB. Migración `beatriz_private_permitir_notas_de_voz_v02` aplicada y verificada.
-- Queda pendiente **prueba real de micrófono, TTS, subida y recuperación desde la tablet de Beatriz**; el navegador puede denegar esos permisos.
+Esta entrevista está destinada a documentar conceptos y metodología. **No ingresar nombres de pacientes, datos clínicos identificables, historias clínicas ni datos de terceros.** El enlace temporal puede circular, y la infraestructura está compartida. Al concluir la entrevista, exportar los textos y audios, revocar el acceso y decidir si migrar el material a almacenamiento independiente.
+
+## Reversión / continuidad
+
+Los cambios nuevos usan prefijo `beatriz_temporal_` y una Edge Function propia. No modificar ni eliminar otros esquemas o funciones de Miculka. Para continuar después de las 48 horas, generar una nueva clave aleatoria, guardar solo su hash en una fila de acceso asociada al **mismo** `workspace_id` y respetar restricciones de unicidad (la implementación actual requiere planificar rotación o actualización controlada del hash de esa fila).

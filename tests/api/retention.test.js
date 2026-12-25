@@ -100,7 +100,7 @@ test('create-invoice (extremo a extremo simulado): el enlace sigue en la respues
     if (url.includes('/oauth2/token')) return { status: 200, json: { access_token: 'tok' } };
     if (url.endsWith('/v2/invoicing/invoices') && opts.method === 'POST') return { status: 201, json: { href: 'https://x/v2/invoicing/invoices/INV2-TEST-0001' } };
     if (url.endsWith('/send')) return { status: 202, json: {} };
-    if (url.includes('/v2/invoicing/invoices/INV2-TEST-0001')) return { status: 200, json: { detail: { metadata: { recipient_view_url: 'https://paypal.test/i' } } } };
+    if (url.includes('/v2/invoicing/invoices/INV2-TEST-0001')) return { status: 200, json: { status: 'DRAFT', detail: { metadata: { recipient_view_url: 'https://paypal.test/i' } } } };
     return { status: 200, json: {} };
   });
   const h = fresh('create-invoice.js');
@@ -184,7 +184,7 @@ function paypalOk(url, opts) {
   if (url.includes('/oauth2/token')) return { status: 200, json: { access_token: 'tok' } };
   if (url.endsWith('/v2/invoicing/invoices') && opts.method === 'POST') return { status: 201, json: { href: 'https://x/v2/invoicing/invoices/INV2-TEST-0001' } };
   if (url.endsWith('/send')) return { status: 202, json: {} };
-  if (url.includes('/v2/invoicing/invoices/INV2-TEST-0001')) return { status: 200, json: { detail: { metadata: { recipient_view_url: 'https://paypal.test/i' } } } };
+  if (url.includes('/v2/invoicing/invoices/INV2-TEST-0001')) return { status: 200, json: { status: 'DRAFT', detail: { metadata: { recipient_view_url: 'https://paypal.test/i' } } } };
   return null;
 }
 const COMUN = { clientEmail: 'persona@example.com' };
@@ -192,7 +192,7 @@ const ENDPOINTS = [
   ['create-invoice.js', { ...COMUN, clientName: 'Nombre Ficticio', currency: 'USD', items: [{ name: 'x', quantity: 1, unitPrice: 10 }] }, true],
   ['generate-payment.js', { ...COMUN, plan: 'advance' }, false],
   ['lombardi-payment.js', { ...COMUN, clientName: 'Nombre Ficticio', items: ['logo'] }, false],
-  ['press-kit-payment.js', { ...COMUN, djName: 'DJ Ficticio', addons: ['imgpro'] }, false],
+  ['press-kit-payment.js', { ...COMUN, djName: 'DJ Ficticio', addons: ['imgpro'], phone: '+54 9 11 5555-1234', requestId: 'abcdef-1234567890-abcd' }, false],
 ];
 let ipn = 0;
 

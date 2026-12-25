@@ -119,6 +119,11 @@ async function createApp({ dictation = true, local = {}, session = {}, initialDb
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(script, ctx, { filename: "beatriz-index.js" });
+  // La huella criptográfica es asíncrona; esperar la pantalla inicial en lugar de
+  // asumir que una cantidad fija de vueltas del event loop alcanza en CI.
+  const deadline = Date.now() + 2000;
+  while (els.home.hidden && els.setup.hidden && Date.now() < deadline) await sleep(2);
+  if (els.home.hidden && els.setup.hidden) throw new Error("La app no terminó de iniciar");
   await flush();
 
   const app = {

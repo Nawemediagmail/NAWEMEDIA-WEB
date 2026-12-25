@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "codex/beatriz-guardado-resiliente": false } },
   "redirects": [
     {"source":"/virginiasoledispa","destination":"/virginiasoledispa/","permanent":true},
     {"source":"/electric-side","destination":"/electric-side/","permanent":true},

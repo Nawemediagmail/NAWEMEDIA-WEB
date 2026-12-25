@@ -76,6 +76,7 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
    <p id="voice-help">Tocá «Hablar», contá tu respuesta y tocá «Detener» al terminar.</p>
    <p id="voice-preview" class="muted small" role="status" aria-live="polite"></p>
    <audio id="voice-playback" controls hidden aria-label="Escuchar mi grabación"></audio>
+   <button id="retry-voice" class="btn neutral" type="button" hidden>Reintentar subida</button>
   </div>
   <div id="browser-tip" hidden>
    <p>Este navegador no pudo utilizar la voz. Para probar nuevamente, abrí la página en <strong>Google Chrome</strong>, fuera de ChatGPT o WhatsApp. También podés usar el micrófono del teclado para dictar.</p>
@@ -165,7 +166,33 @@ function show(v){for(const e of document.querySelectorAll(".view"))e.hidden=e.id
 function message(t,bad=false){$("msg").textContent=t;$("msg").className=bad?"error":"";}
 function status(t,bad=false){$("save-status").textContent=t;$("save-status").style.color=bad?"#a13c30":"#50675f";}
 function percent(x,y){return String(Math.round(x/y*100))+"%";}
-let tempToken=null,tempMode=false,tempExpiresAt=null;
+let tempToken=null,tempMode=false,tempExpiresAt=null,unsentVoice=null,workspaceId=null,tokenFingerprint=null,linkExpired=false;
+const draftPrefix="beatriz_draft_v1:";
+const draftConflicts=new Set();
+function draftKey(qid){return draftPrefix+workspaceId+":"+qid;}
+function draftRead(qid){try{return JSON.parse(localStorage.getItem(draftKey(qid))||"null")}catch(e){return null}}
+function draftWrite(qid){
+ if(!workspaceId||demo)return;
+ try{localStorage.setItem(draftKey(qid),JSON.stringify({texto:answerMap[qid]??"",at:Date.now()}));}
+ catch(e){message("No se pudo guardar una copia en este dispositivo. No cierres la página y revisá el espacio disponible.",true);}
+}
+function draftClear(qid,value){
+ try{const draft=draftRead(qid);if(draft&&draft.texto===value)localStorage.removeItem(draftKey(qid));}catch(e){}
+}
+async function fingerprint(token){
+ const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+}
+function restoreDrafts(rows){
+ const byId=Object.fromEntries(rows.map(row=>[row.clave,row]));
+ for(const q of QUESTIONS){
+  const d=draftRead(q.id);if(!d||typeof d.texto!=="string"||!Number.isFinite(d.at))continue;
+  const row=byId[q.id];
+  if(row&&row.texto===d.texto){draftClear(q.id,d.texto);continue;}
+  if(!row||row.updated_at&&d.at>Date.parse(row.updated_at))answerMap[q.id]=d.texto;
+  else {draftConflicts.add(q.id);message("Hay versiones diferentes en el servidor y en este dispositivo. El borrador local se conservó; consultá con Náwel.",true);}
+ }
+}
 function apiUrl(){
  const base=(window.BEATRIZ_CONFIG?.url||"").replace(/\/$/,"");
  return base+"/functions/v1/beatriz-entrevista-temporal";
@@ -177,14 +204,14 @@ function saveTokenFromLink(){
   // Fragmento: nunca se transmite con la URL HTTP.
   history.replaceState(null,"",u.pathname+u.search);
   if(/^[A-Za-z0-9_-]{43}$/.test(fromLink)){
-   try{sessionStorage.setItem("beatriz_temp_token",fromLink)}catch(e){}
+   try{sessionStorage.setItem("beatriz_temp_token",fromLink);sessionStorage.removeItem("beatriz_link_expired")}catch(e){}
    return fromLink;
   }
   return null;
  }
  try{return sessionStorage.getItem("beatriz_temp_token")}catch(e){return null}
 }
-async function temporalRequest(op,fields={}){
+async function temporalRequest(op,fields={},keepalive=false){
  if(!tempToken)throw new Error("Abrí el enlace privado para continuar.");
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),25000);
@@ -193,11 +220,11 @@ async function temporalRequest(op,fields={}){
    method:"POST",mode:"cors",cache:"no-store",referrerPolicy:"no-referrer",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({token:tempToken,op,...fields}),
-   signal:controller.signal
+   signal:controller.signal,keepalive
   });
   const json=await response.json().catch(()=>({}));
   if(!response.ok||!json.ok){
-   if(response.status===403)try{sessionStorage.removeItem("beatriz_temp_token")}catch(e){}
+   if(response.status===403){linkExpired=true;try{sessionStorage.removeItem("beatriz_temp_token");sessionStorage.setItem("beatriz_link_expired","1")}catch(e){};throw new Error("El enlace venció o fue revocado. Pedile a Náwel un enlace nuevo. Tus borradores locales siguen en este dispositivo.");}
    throw new Error(json.error||"No se pudo conectar con el cuaderno.");
   }
   return json;
@@ -226,17 +253,23 @@ async function init(){
  configured=Boolean(conf.url);
  if(!configured){show("setup");return;}
  tempToken=saveTokenFromLink();
- if(!tempToken){show("setup");return;}
+ if(!tempToken){show("setup");try{if(sessionStorage.getItem("beatriz_link_expired")){ $("setup-title").textContent="El enlace ya no está disponible.";$("setup-help").textContent="El enlace venció o fue revocado. Pedile a Náwel uno nuevo. Tus borradores locales siguen en este dispositivo.";}}catch(e){}return;}
+ try{tokenFingerprint=await fingerprint(tempToken);workspaceId=localStorage.getItem("beatriz_workspace_for:"+tokenFingerprint);}catch(e){}
  try{
   const data=await temporalRequest("load");
-  tempMode=true;tempExpiresAt=data.expira;
+  tempMode=true;tempExpiresAt=data.expira;linkExpired=false;
+  workspaceId=data.workspace_id||workspaceId;
+  if(workspaceId&&tokenFingerprint)try{localStorage.setItem("beatriz_workspace_for:"+tokenFingerprint,workspaceId)}catch(e){}
   answerMap={};lastSaved={};
   for(const row of data.respuestas||[]){
    answerMap[row.clave]=row.texto||"";
    lastSaved[row.clave]=row.texto||"";
   }
+  if(workspaceId)restoreDrafts(data.respuestas||[]);
   renderHome();
+  if(workspaceId)for(const qid of Object.keys(answerMap))if(!isSaved(qid))saveInBackground(qid);
  }catch(e){
+  if(workspaceId){tempMode=true;answerMap={};lastSaved={};restoreDrafts([]);renderHome();message(linkExpired?e.message:"Sin conexión. Podés seguir escribiendo: los borradores quedan en este dispositivo.",true);return;}
   tempMode=false;show("setup");
   $("setup-title").textContent="Este enlace no está disponible.";
   $("setup-help").textContent=(e.message||"No se pudo abrir el enlace.")+" Pedile a Náwel un enlace nuevo si es necesario.";
@@ -268,7 +301,7 @@ function stopSpeech(){
 }
 function lockQuestion(on){
  navigating=on;
- $("answer").readOnly=on;
+ $("answer").readOnly=on||draftConflicts.has(QUESTIONS[index]?.id);
  for(const id of ["save-next","later","go-home","mic","attachment"])$(id).disabled=on;
  $("back").disabled=on||index===0;
 }
@@ -280,6 +313,7 @@ function stopReading(){
 function clearVoicePreview(){
  if(voicePreviewUrl){try{URL.revokeObjectURL(voicePreviewUrl)}catch(e){}voicePreviewUrl=null;}
  $("voice-playback").hidden=true;$("voice-playback").removeAttribute("src");
+ $("retry-voice").hidden=true;
 }
 function resetVoiceButton(){
  const canDictate=Boolean(window.SpeechRecognition||window.webkitSpeechRecognition);
@@ -303,6 +337,7 @@ async function openQuestion(n){
  $("voice-preview").textContent="";$("read-status").textContent="";$("browser-tip").hidden=true;
  resetVoiceButton();
  lockQuestion(false);
+ if(draftConflicts.has(q.id)){status("Hay versiones diferentes. Tu borrador local sigue guardado; consultá con Náwel.",true);$("mic").disabled=true;}
  $("files-panel").hidden=demo;
  $("save-next").textContent=demo?(index===QUESTIONS.length-1?"Terminar demostración":"Siguiente (sin guardar)"):(index===QUESTIONS.length-1?"Guardar y terminar":"Guardar y seguir");
  if(!demo)await listAttachments();
@@ -311,13 +346,15 @@ function nextUnanswered(){const v=QUESTIONS.findIndex(q=>!(answerMap[q.id]||"").
 const isSaved=qid=>(lastSaved[qid]??"")===(answerMap[qid]??"");
 function canPersist(){return !demo&&(tempMode||Boolean(client));}
 // Todas las escrituras de texto pasan por la misma cola, en orden, con la pregunta fijada al encolar.
-function saveKey(qid,value){
+function saveKey(qid,value,keepalive=false){
  const id=user?.id;
  const job=async()=>{
+  if(draftConflicts.has(qid))throw new Error("Hay versiones diferentes; consultá con Náwel.");
   if((lastSaved[qid]??"")===value)return;
-  if(tempMode)await temporalRequest("save",{clave:qid,texto:value});
+  if(tempMode)await temporalRequest("save",{clave:qid,texto:value},keepalive);
   else {const r=await client.from("beatriz_entrevista_respuestas").upsert({owner_id:id,clave:qid,texto:value,estado:"borrador",updated_at:new Date().toISOString()},{onConflict:"owner_id,clave"}); if(r.error)throw r.error;}
   lastSaved[qid]=value;
+  draftClear(qid,value);
  };
  writes=writes.catch(()=>{}).then(job);
  return writes;
@@ -325,7 +362,8 @@ function saveKey(qid,value){
 function saveInBackground(qid){
  if(!canPersist()||isSaved(qid))return;
  saveKey(qid,answerMap[qid]??"").catch(()=>{
-  if(QUESTIONS[index]?.id!==qid)message("No se pudo guardar un texto dictado en una pregunta anterior. Volvé a esa pregunta y tocá Guardar.",true);
+  if(linkExpired)message("El enlace venció o fue revocado. Pedile a Náwel uno nuevo. Tu borrador sigue en este dispositivo.",true);
+  else if(QUESTIONS[index]?.id!==qid)message("No se pudo guardar un texto dictado en una pregunta anterior. Volvé a esa pregunta y tocá Guardar.",true);
  });
 }
 function scheduleAutosave(qid){
@@ -344,11 +382,12 @@ async function saveCurrent(){
   for(let i=0;i<5&&!isSaved(q.id);i++)await saveKey(q.id,answerMap[q.id]??"");
   if(!isSaved(q.id))throw new Error("Quedaron cambios sin guardar.");
   status("Guardado correctamente");return true;
- }catch(e){status("No se pudo guardar. Revisá tu conexión y volvé a tocar Guardar.",true);return false;}
+ }catch(e){status(draftConflicts.has(q.id)?"Hay versiones diferentes. Tu borrador local sigue guardado; consultá con Náwel.":linkExpired?"El enlace venció o fue revocado. Pedile a Náwel uno nuevo; tu texto sigue en este dispositivo.":"No se pudo guardar. Revisá tu conexión y volvé a tocar Guardar.",true);return false;}
 }
 $("answer").addEventListener("input",()=>{
  const qid=QUESTIONS[index].id;
  answerMap[qid]=$("answer").value;
+ draftWrite(qid);
  if(demo){status("Demostración: los datos no se guardan.");return;}
  status("Cambios pendientes");
  scheduleAutosave(qid);
@@ -358,6 +397,7 @@ function appendTranscript(qid,text){
  const base=(answerMap[qid]||"").trim();
  const value=(base?base+" ":"")+text;
  answerMap[qid]=value;
+ draftWrite(qid);
  const visible=QUESTIONS[index]?.id===qid&&!$("question").hidden;
  if(visible)$("answer").value=value;
  if(demo)return;
@@ -371,7 +411,10 @@ async function canLeaveQuestion(){
  }
  if(voiceUploadPending){
   $("voice-preview").textContent="Terminando de guardar tu grabación…";
-  try{await voiceUploadPending}catch(e){return false;}
+  try{await voiceUploadPending}catch(e){}
+ }
+ if(unsentVoice){
+  if(!window.confirm("Esta grabación todavía no se guardó. Si salís de esta pregunta, se perderá. ¿Querés salir igual?"))return false;
  }
  return true;
 }
@@ -388,6 +431,7 @@ async function move(n){
   }
  }finally{if(!ok)lockQuestion(false);}
  if(!ok)return;
+ unsentVoice=null;
  if(n<QUESTIONS.length)await openQuestion(n);else{lockQuestion(false);renderHome();}
 }
 $("save-next").onclick=()=>move(index+1);
@@ -480,6 +524,7 @@ function resetAudioStream(){
  $("mic").textContent=voiceNoteMode?"Grabar voz":"Hablar";$("mic").setAttribute("aria-pressed","false");
 }
 async function startAudioRecording(){
+ if(unsentVoice){$("voice-preview").textContent="Primero reintentá subir la grabación pendiente.";return;}
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
   $("voice-preview").textContent="Este navegador no permite grabar audio. Probá abriendo BEATRIZ LAB en Chrome.";
   showBrowserTip();return;
@@ -513,18 +558,8 @@ async function startAudioRecording(){
    const contentType=blob.type.toLowerCase().startsWith("audio/mp4")?"audio/mp4":blob.type.toLowerCase().startsWith("audio/ogg")?"audio/ogg":"audio/webm";
    const ext=contentType==="audio/mp4"?"m4a":contentType==="audio/ogg"?"ogg":"webm";
    const path=owner?owner+"/"+questionId+"/"+new Date().toISOString().replace(/[:.]/g,"-")+"-respuesta-voz."+ext:"";
-   $("voice-preview").textContent="Guardando tu grabación privada…";
-   voiceUploadPending=(async()=>{
-    if(tempMode){
-     await temporalUpload(questionId,blob,"la grabación");
-     await saveAudioMarker(questionId);
-    }else {const result=await client.storage.from("beatriz-private").upload(path,blob,{upsert:false,contentType});if(result.error)throw result.error;}
-    $("voice-preview").textContent="Grabación guardada correctamente. Podés escucharla o continuar.";
-    await listAttachments();
-   })();
-   voiceUploadPending.catch(()=>{
-    $("voice-preview").textContent="No se pudo subir la grabación. No cierres la página: podés escucharla abajo y volver a grabarla.";
-   }).finally(()=>{voiceUploadPending=null});
+   unsentVoice={questionId,blob,path,contentType,uploaded:false};
+   uploadVoice();
   };
   rec.start(1000);
   $("mic").textContent="Detener grabación";$("mic").setAttribute("aria-pressed","true");
@@ -541,6 +576,27 @@ async function startAudioRecording(){
   showBrowserTip();
  }
 }
+function uploadVoice(){
+ if(!unsentVoice||voiceUploadPending)return;
+ const note=unsentVoice;
+ $("retry-voice").hidden=true;$("voice-preview").textContent="Guardando tu grabación privada…";
+ voiceUploadPending=(async()=>{
+  if(!note.uploaded){
+   if(tempMode)await temporalUpload(note.questionId,note.blob,"la grabación");
+   else {const result=await client.storage.from("beatriz-private").upload(note.path,note.blob,{upsert:false,contentType:note.contentType});if(result.error)throw result.error;}
+   note.uploaded=true;
+  }
+  if(tempMode)await saveAudioMarker(note.questionId);
+  unsentVoice=null;
+  $("voice-preview").textContent="Grabación guardada correctamente. Podés escucharla o continuar.";
+  listAttachments();
+ })();
+ voiceUploadPending.catch(()=>{
+  $("voice-preview").textContent="No se pudo guardar la grabación. No cierres la página: podés reintentar la subida.";
+  $("retry-voice").hidden=false;
+ }).finally(()=>{voiceUploadPending=null});
+}
+$("retry-voice").onclick=uploadVoice;
 $("mic").onclick=()=>{
  if(voiceRecorder?.state==="recording"){stopAudioRecording();return;}
  if(recording){stopSpeech();$("voice-preview").textContent="Dictado detenido. Revisá tu respuesta.";return;}
@@ -656,8 +712,31 @@ $("attachment").addEventListener("change",async e=>{
 });
 function hasUnsavedWork(){
  if(demo||!(tempMode||user))return false;
- return Object.keys(answerMap).some(k=>!isSaved(k))||Boolean(voiceUploadPending)||navigating;
+ return Object.keys(answerMap).some(k=>!isSaved(k))||Boolean(voiceUploadPending||unsentVoice)||navigating;
 }
+function flushOnBackground(){
+ clearTimeout(saveTimer);
+ if(!canPersist())return;
+ for(const qid of Object.keys(answerMap))if(!isSaved(qid))saveKey(qid,answerMap[qid]??"",true).catch(()=>{});
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushOnBackground();});
+window.addEventListener("pagehide",flushOnBackground);
+window.addEventListener("online",async()=>{
+ if(!tempMode||!tempToken||linkExpired||!workspaceId)return;
+ try{
+  const data=await temporalRequest("load");
+  if(data.workspace_id!==workspaceId)return;
+  const rows=Object.fromEntries((data.respuestas||[]).map(row=>[row.clave,row]));
+  for(const q of QUESTIONS){
+   const d=draftRead(q.id);if(!d)continue;
+   const row=rows[q.id];
+   if(row?.texto===d.texto){lastSaved[q.id]=d.texto;draftClear(q.id,d.texto);continue;}
+   if(row&&(!row.updated_at||Date.parse(row.updated_at)>=d.at)){draftConflicts.add(q.id);if(QUESTIONS[index]?.id===q.id&&!$("question").hidden){$("answer").readOnly=true;$("mic").disabled=true;status("Hay versiones diferentes. Tu borrador local sigue guardado; consultá con Náwel.",true);}message("Hay cambios más recientes en el servidor. Tu borrador local se conservó; consultá con Náwel.",true);continue;}
+   lastSaved[q.id]=row?.texto||"";
+   saveInBackground(q.id);
+  }
+ }catch(e){message(linkExpired?e.message:"No se pudo recuperar la conexión. Tus borradores siguen en este dispositivo.",true);}
+});
 window.addEventListener("beforeunload",e=>{if(hasUnsavedWork()){e.preventDefault();e.returnValue="";}});
 init();
 </script>

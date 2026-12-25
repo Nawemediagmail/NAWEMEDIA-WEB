@@ -5,6 +5,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { webcrypto } = require("node:crypto");
+const { TextEncoder } = require("node:util");
 
 const HTML_PATH = path.join(__dirname, "..", "..", "sitio", "beatriz", "index.html");
 const TOKEN = "A".repeat(43);
@@ -30,7 +32,7 @@ const tick = () => new Promise(r => setImmediate(r));
 async function flush(n = 10) { for (let i = 0; i < n; i++) await tick(); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function createApp({ dictation = true } = {}) {
+async function createApp({ dictation = true, local = {}, session = {}, initialDb = {}, offline = false, serverUpdatedAt = "2020-01-01T00:00:00Z" } = {}) {
   const html = fs.readFileSync(HTML_PATH, "utf8");
   const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
@@ -40,7 +42,7 @@ async function createApp({ dictation = true } = {}) {
 
   // Servidor simulado: guarda en orden de llegada al servidor.
   const server = {
-    db: {}, uploads: [], requests: [], hold: false, queue: [],
+    db: { ...initialDb }, uploads: [], requests: [], hold: false, queue: [], offline, forbidden: false,
     // Entrega la solicitud retenida i (o la primera): se aplica en el servidor y se responde.
     async release(i = 0, { fail = false } = {}) {
       const item = this.queue.splice(i, 1)[0];
@@ -50,17 +52,19 @@ async function createApp({ dictation = true } = {}) {
     pending() { return this.queue.map(q => q.req); },
   };
   function handle(req, fail) {
+    if (server.forbidden) return { status: 403, body: { ok: false, error: "Acceso denegado" } };
     if (fail) return { status: 503, body: { ok: false, error: "No se pudo guardar. Volvé a intentarlo." } };
     if (req.kind === "upload") { server.uploads.push(req.clave); return { status: 200, body: { ok: true, name: "x.webm" } }; }
-    if (req.op === "load") return { status: 200, body: { ok: true, respuestas: [], expira: "2026-12-26T18:57:00Z" } };
+    if (req.op === "load") return { status: 200, body: { ok: true, respuestas: Object.entries(server.db).map(([clave,texto]) => ({clave,texto,updated_at:serverUpdatedAt})), workspace_id:"workspace-prueba", expira: "2026-12-26T18:57:00Z" } };
     if (req.op === "save") { server.db[req.clave] = req.texto; return { status: 200, body: { ok: true } }; }
     if (req.op === "list") return { status: 200, body: { ok: true, archivos: [] } };
     return { status: 200, body: { ok: true } };
   }
   async function fetch(url, opts = {}) {
+    if (server.offline) throw new Error("offline");
     let req;
     if (String(url).includes("accion=archivo")) req = { kind: "upload", clave: opts.headers["x-beatriz-clave"] };
-    else { const b = JSON.parse(opts.body); req = { kind: "op", op: b.op, clave: b.clave, texto: b.texto }; }
+    else { const b = JSON.parse(opts.body); req = { kind: "op", op: b.op, clave: b.clave, texto: b.texto, keepalive: opts.keepalive }; }
     server.requests.push(req);
     const d = deferred();
     const deliver = fail => { const r = handle(req, fail); d.resolve({ ok: r.status < 300, status: r.status, json: async () => r.body }); };
@@ -89,21 +93,23 @@ async function createApp({ dictation = true } = {}) {
   }
   class FakeURL extends URL {}
   FakeURL.createObjectURL = () => "blob:fake"; FakeURL.revokeObjectURL = () => {};
-  const store = {};
-  const beforeunload = [];
+  const beforeunload = [], windowListeners = {}, documentListeners = {};
 
   const ctx = {
-    console, setTimeout, clearTimeout, AbortController, Blob, URLSearchParams, URL: FakeURL, fetch,
+    console, setTimeout, clearTimeout, AbortController, Blob, URLSearchParams, URL: FakeURL, fetch, crypto:webcrypto, TextEncoder,
     Event: class { constructor(type) { this.type = type; } },
     BEATRIZ_CONFIG: { url: "https://ejemplo.supabase.co" },
     location: { href: "https://www.nawemedia.com/beatriz/#acceso=" + TOKEN, pathname: "/beatriz/", search: "" },
     history: { replaceState() {} },
-    sessionStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
-    scrollTo() {}, open() { return null; }, prompt() {},
-    addEventListener(type, fn) { if (type === "beforeunload") beforeunload.push(fn); },
+    sessionStorage: { getItem: k => session[k] ?? null, setItem: (k, v) => { session[k] = v; }, removeItem: k => { delete session[k]; } },
+    localStorage: { getItem: k => local[k] ?? null, setItem: (k, v) => { local[k] = v; }, removeItem: k => { delete local[k]; } },
+    scrollTo() {}, open() { return null; }, prompt() {}, confirm() { return false; },
+    addEventListener(type, fn) { if (type === "beforeunload") beforeunload.push(fn); (windowListeners[type] ||= []).push(fn); },
     navigator: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) }, clipboard: { writeText: async () => {} } },
     MediaRecorder: FakeRecorder,
     document: {
+      visibilityState: "visible",
+      addEventListener(type, fn) { (documentListeners[type] ||= []).push(fn); },
       getElementById: id => els[id] || (els[id] = new FakeElement(id)),
       querySelectorAll: sel => (sel === ".view" ? views : []),
       createElement: () => new FakeElement(),
@@ -127,6 +133,10 @@ async function createApp({ dictation = true } = {}) {
       await flush();
     },
     current: () => els["question-text"].textContent,
+    hide() { ctx.document.visibilityState = "hidden"; for (const fn of documentListeners.visibilitychange || []) fn(); },
+    pagehide() { for (const fn of windowListeners.pagehide || []) fn(); },
+    online() { server.offline = false; for (const fn of windowListeners.online || []) fn(); },
+    confirm(value) { ctx.confirm = () => value; },
     hasUnsavedWarning() { const e = { prevented: false, preventDefault() { this.prevented = true; } }; for (const fn of beforeunload) fn(e); return e.prevented; },
   };
   return app;

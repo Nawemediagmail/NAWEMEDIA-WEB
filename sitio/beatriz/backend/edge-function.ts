@@ -73,10 +73,10 @@ Deno.serve(async (req:Request) => {
    return respond({ok:true,name:path.split("/").pop()});
   }
   if(op==="load"){
-   const {data,error}=await db.from("beatriz_temporal_respuestas").select("clave,texto")
+   const {data,error}=await db.from("beatriz_temporal_respuestas").select("clave,texto,updated_at")
      .eq("workspace_id",workspace).limit(30);
    if(error)return bad("No se pudieron cargar las respuestas.",503);
-   return respond({ok:true,respuestas:data||[],expira:access.expires_at});
+   return respond({ok:true,respuestas:data||[],expira:access.expires_at,workspace_id:workspace});
   }
   if(op==="save"){
    if(!isValidKey(params.clave)||typeof params.texto!=="string"||params.texto.length>40000)return bad("La respuesta no es válida.",400);

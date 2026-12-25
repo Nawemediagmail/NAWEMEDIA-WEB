@@ -137,6 +137,93 @@ test("audio sin texto: se registra el marcador para contar la pregunta como resp
   assert.equal(app.els.answer.value, "Respuesta grabada en audio adjunto (sin transcribir).");
 });
 
+test("audio: una subida fallida se conserva y se reintenta en la pregunta original", async () => {
+  const app = await openFirst({ dictation: false });
+  app.server.hold = r => r.kind === "upload";
+  await recordAudio(app);
+  await app.server.release(0, { fail: true });
+  assert.equal(app.els["retry-voice"].hidden, false);
+  assert.equal(app.hasUnsavedWarning(), true);
+  await app.click("save-next");
+  assert.equal(app.current(), A1);
+  app.server.hold = false;
+  await app.click("retry-voice"); await flush();
+  assert.deepEqual(app.server.uploads, ["A1"]);
+  assert.equal(app.server.db.A1, "Respuesta grabada en audio adjunto (sin transcribir).");
+  await app.click("save-next");
+  assert.equal(app.current(), A2);
+});
+
+test("al ocultar la aplicación se inicia el guardado inmediato con keepalive", async () => {
+  const app = await openFirst();
+  app.server.hold = holdSaves;
+  app.type("Texto reciente");
+  app.hide(); await flush();
+  assert.equal(app.server.pending().length, 1);
+  assert.equal(app.server.pending()[0].keepalive, true);
+  await app.server.release();
+  assert.equal(app.server.db.A1, "Texto reciente");
+});
+
+test("un borrador sobrevive a la recarga sin red y se envía al recuperar conexión", async () => {
+  const local = {}, session = {};
+  const first = await openFirst({ local, session });
+  first.server.offline = true;
+  first.type("Mi borrador sin conexión");
+  const again = await createApp({ local, session, offline: true });
+  await again.click("begin");
+  await again.click("back");
+  assert.equal(again.els.answer.value, "Mi borrador sin conexión");
+  assert.ok(Object.keys(local).some(k => k.includes("workspace-prueba:A1")));
+  again.online(); await flush(30);
+  assert.equal(again.server.db.A1, "Mi borrador sin conexión");
+  assert.ok(!Object.keys(local).some(k => k.includes("workspace-prueba:A1")));
+});
+
+test("una confirmación anterior no borra un borrador editado durante el envío", async () => {
+  const local = {};
+  const app = await openFirst({local});
+  app.server.hold = holdSaves;
+  app.type("Primero"); app.hide(); await flush();
+  app.type(" y después");
+  await app.server.release();
+  const key = Object.keys(local).find(k => k.endsWith(":A1"));
+  assert.equal(JSON.parse(local[key]).texto, "Primero y después");
+  app.server.hold = false; app.pagehide(); await flush();
+  assert.equal(app.server.db.A1, "Primero y después");
+});
+
+test("el enlace vencido se comunica y mantiene el borrador local", async () => {
+  const local = {};
+  const app = await openFirst({local});
+  app.server.forbidden = true;
+  app.type("Texto protegido localmente");
+  await app.click("save-next");
+  assert.match(app.els["save-status"].textContent, /venció o fue revocado/);
+  assert.ok(Object.keys(local).some(k => k.endsWith(":A1")));
+  assert.equal(app.current(), A1);
+});
+
+test("un borrador anterior no pisa una respuesta más reciente del servidor", async () => {
+  const local = {"beatriz_draft_v1:workspace-prueba:A1":JSON.stringify({texto:"Versión local",at:1})};
+  const app = await createApp({local, initialDb:{A1:"Versión servidor"}, serverUpdatedAt:"2025-01-01T00:00:00Z"});
+  await app.click("begin"); await app.click("back");
+  assert.equal(app.els.answer.value,"Versión servidor");
+  assert.equal(app.els.answer.readOnly,true);
+  assert.equal(JSON.parse(local["beatriz_draft_v1:workspace-prueba:A1"]).texto,"Versión local");
+  assert.equal(app.server.db.A1,"Versión servidor");
+});
+
+test("si se confirma salir con audio pendiente, se puede avanzar", async () => {
+  const app = await openFirst({dictation:false});
+  app.server.hold = r => r.kind === "upload";
+  await recordAudio(app);
+  await app.server.release(0, {fail:true});
+  app.confirm(true);
+  await app.click("save-next");
+  assert.equal(app.current(), A2);
+});
+
 test("adjuntos: si cambia de pregunta durante la subida, todos los archivos quedan en la pregunta original", async () => {
   const app = await openFirst();
   app.server.hold = r => r.kind === "upload";

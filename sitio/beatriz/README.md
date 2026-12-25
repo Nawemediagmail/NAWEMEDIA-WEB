@@ -37,6 +37,33 @@ Cuestionario de 20 preguntas abiertas en seis capítulos, pensado para Beatriz, 
 - El aviso al cerrar la página cubre cualquier pregunta con cambios sin guardar.
 - Tests: `node --test tests/beatriz/*.test.js` (sin dependencias ni red).
 
+## Propuesta de recuperación pendiente de despliegue
+
+- Las grabaciones que fallan permanecen en memoria con opción de reintento. Salir de la pregunta exige confirmación si siguen pendientes. Cerrar o recargar la página elimina ese audio no subido.
+- Al pasar a segundo plano se solicita el envío inmediato con `keepalive`, respetando el orden de escrituras. El navegador puede interrumpir solicitudes; no se considera confirmado hasta recibir respuesta.
+- El texto pendiente se conserva en `localStorage` por espacio y pregunta, sin guardar el token en esa clave. El contenido queda en texto legible para quien acceda al perfil del navegador; borrar datos del navegador lo elimina. Una huella del enlace permite encontrar el espacio en una recarga sin conexión. Con un enlace renovado, la primera identificación del espacio requiere conexión.
+- Los borradores se eliminan tras confirmación del servidor. Se comparan fechas locales y del servidor; relojes incorrectos pueden afectar esa comparación. Un conflicto detectado conserva el borrador y bloquea la edición de esa respuesta para revisión. No evita carreras entre dispositivos: ver propuesta P4.
+- El frontend nuevo requiere desplegar conjuntamente la función revisada, que devuelve `workspace_id` y `updated_at` tras validar el token. Este PR no despliega ninguno de los dos.
+- La rama de este borrador desactiva sus despliegues automáticos en `sitio/vercel.json`. Retirar esa excepción de rama antes de un eventual merge.
+
+## Tablet Android: validación manual pendiente
+
+Registrar fecha, versión de Chrome y resultado por ítem antes de dar por validada la experiencia. Ninguna prueba siguiente fue realizada en este PR.
+
+| Prueba | Resultado |
+| --- | --- |
+| Dictado: resultado final después de detener y evento `onend` | Pendiente |
+| Dictado con Gboard y bloqueo del campo durante navegación | Pendiente |
+| Grabar audio, fallar la subida y reintentar | Pendiente |
+| Escuchar una pregunta con lectura en voz alta | Pendiente |
+| Escribir, pasar a segundo plano y recuperar | Pendiente |
+| Cerrar Chrome, volver a abrir y verificar continuidad | Pendiente |
+| Sin conexión, recargar y recuperar la conexión | Pendiente |
+
+## P4: propuesta para concurrencia entre dispositivos
+
+Agregar una versión de servidor por respuesta y efectuar una actualización condicional atómica; ante una discrepancia responder 409 y presentar ambas versiones para elegir o combinar. `BroadcastChannel` solo podría advertir sobre pestañas del mismo navegador y no sustituye la protección entre dispositivos. Requiere diseño y autorización específica; no está implementado aquí.
+
 ## Alcance de privacidad
 
 Esta entrevista está destinada a documentar conceptos y metodología. **No ingresar nombres de pacientes, datos clínicos identificables, historias clínicas ni datos de terceros.** El enlace temporal puede circular, y la infraestructura está compartida. Al concluir la entrevista, exportar los textos y audios, revocar el acceso y decidir si migrar el material a almacenamiento independiente.

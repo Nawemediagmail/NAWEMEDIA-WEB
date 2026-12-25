@@ -148,3 +148,42 @@ test("adjuntos: si cambia de pregunta durante la subida, todos los archivos qued
   await app.server.release(); await flush();
   assert.deepEqual(app.server.uploads, ["A1", "A1"]);
 });
+
+test("borrar el texto mientras su autoguardado sigue pendiente: no se avanza hasta que el servidor quede vacío", async () => {
+  const app = await openFirst();
+  app.server.hold = holdSaves;
+  app.type("texto que después borra");
+  await sleep(1500); await flush(); // sale el autoguardado y queda retenido (red lenta)
+  assert.equal(app.server.pending().length, 1);
+  app.els.answer.value = ""; app.els.answer.dispatchEvent({ type: "input" });
+  const nav = app.els["save-next"].onclick();
+  await flush();
+  assert.equal(app.current(), A1, "no avanza mientras hay una escritura en curso");
+  assert.equal(app.hasUnsavedWarning(), true, "avisa si se cierra con una escritura en curso");
+  app.server.hold = false;
+  await app.server.release(); // llega el texto viejo
+  await nav; await flush();
+  assert.equal(app.server.db.A1, "", "el servidor termina con la respuesta vacía, como la dejó Beatriz");
+  assert.equal(app.current(), A2);
+  assert.equal(app.hasUnsavedWarning(), false);
+});
+
+test("volver al texto ya guardado mientras otra versión se está enviando: gana lo que se ve en pantalla", async () => {
+  const app = await openFirst();
+  app.type("versión uno");
+  await sleep(1500); await flush();
+  assert.equal(app.server.db.A1, "versión uno");
+  app.server.hold = holdSaves;
+  app.type(" y dos");
+  await sleep(1500); await flush(); // "versión uno y dos" en vuelo
+  app.els.answer.value = "versión uno"; app.els.answer.dispatchEvent({ type: "input" });
+  const nav = app.els["save-next"].onclick();
+  await flush();
+  assert.equal(app.current(), A1, "no avanza mientras la otra versión sigue en vuelo");
+  assert.equal(app.hasUnsavedWarning(), true);
+  app.server.hold = false;
+  await app.server.release();
+  await nav; await flush();
+  assert.equal(app.server.db.A1, "versión uno");
+  assert.equal(app.current(), A2);
+});

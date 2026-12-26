@@ -158,7 +158,7 @@ let client=null,user=null,demo=false,index=0,recognizer=null,recording=false,ans
 let voiceNoteMode=false,voiceRecorder=null,voiceStream=null,voiceData=[],voicePreviewUrl=null,voiceUploadPending=null,voiceStartedAt=0,voiceRecordLimit=null,readingUtterance=null,readingTimer=null;
 // navigating: hay un cambio de pregunta en curso (texto bloqueado hasta guardar).
 // dictationEnd: promesa que se resuelve cuando el dictado activo terminó de entregar resultados.
-let navigating=false,dictationEnd=null;
+let navigating=false,dictationEnd=null,pendingWrites=0;
 const AUDIO_MARK="Respuesta grabada en audio adjunto (sin transcribir).";
 const $=id=>document.getElementById(id);
 function show(v){for(const e of document.querySelectorAll(".view"))e.hidden=e.id!==v;message("");window.scrollTo({top:0,behavior:"instant"});}
@@ -311,6 +311,12 @@ function nextUnanswered(){const v=QUESTIONS.findIndex(q=>!(answerMap[q.id]||"").
 const isSaved=qid=>(lastSaved[qid]??"")===(answerMap[qid]??"");
 function canPersist(){return !demo&&(tempMode||Boolean(client));}
 // Todas las escrituras de texto pasan por la misma cola, en orden, con la pregunta fijada al encolar.
+function enqueueWrite(job){
+ // pendingWrites cuenta escrituras encoladas o en vuelo: mientras haya alguna, nada se da por guardado.
+ pendingWrites++;
+ writes=writes.catch(()=>{}).then(job).finally(()=>{pendingWrites--;});
+ return writes;
+}
 function saveKey(qid,value){
  const id=user?.id;
  const job=async()=>{
@@ -319,8 +325,7 @@ function saveKey(qid,value){
   else {const r=await client.from("beatriz_entrevista_respuestas").upsert({owner_id:id,clave:qid,texto:value,estado:"borrador",updated_at:new Date().toISOString()},{onConflict:"owner_id,clave"}); if(r.error)throw r.error;}
   lastSaved[qid]=value;
  };
- writes=writes.catch(()=>{}).then(job);
- return writes;
+ return enqueueWrite(job);
 }
 function saveInBackground(qid){
  if(!canPersist()||isSaved(qid))return;
@@ -337,12 +342,16 @@ async function saveCurrent(){
  if(!$("question").hidden)answerMap[q.id]=$("answer").value;
  if(demo){status("Demostración: no se guarda.");return true;}
  if(!canPersist()){status("No hay conexión con tu espacio privado.",true);return false;}
- if(isSaved(q.id)){status("Guardado");return true;}
+ if(isSaved(q.id)&&!pendingWrites){status("Guardado");return true;}
  status("Guardando…");
  try{
   // Repetir mientras exista texto más nuevo que lo guardado (por ejemplo, dictado que llegó durante el envío).
-  for(let i=0;i<5&&!isSaved(q.id);i++)await saveKey(q.id,answerMap[q.id]??"");
-  if(!isSaved(q.id))throw new Error("Quedaron cambios sin guardar.");
+  // Primero esperar las escrituras ya encoladas: una versión vieja en vuelo puede pisar lo que se ve en pantalla.
+  for(let i=0;i<5&&(pendingWrites||!isSaved(q.id));i++){
+   if(pendingWrites)await writes.catch(()=>{});
+   if(!isSaved(q.id))await saveKey(q.id,answerMap[q.id]??"");
+  }
+  if(pendingWrites||!isSaved(q.id))throw new Error("Quedaron cambios sin guardar.");
   status("Guardado correctamente");return true;
  }catch(e){status("No se pudo guardar. Revisá tu conexión y volvé a tocar Guardar.",true);return false;}
 }
@@ -467,8 +476,7 @@ function saveAudioMarker(qid){
   answerMap[qid]=AUDIO_MARK;
   if(QUESTIONS[index]?.id===qid&&!$("question").hidden){$("answer").value=AUDIO_MARK;status("Audio guardado correctamente");}
  };
- writes=writes.catch(()=>{}).then(job);
- return writes;
+ return enqueueWrite(job);
 }
 function stopAudioRecording(){
  if(voiceRecorder?.state==="recording"){try{voiceRecorder.stop()}catch(e){}}
@@ -656,7 +664,7 @@ $("attachment").addEventListener("change",async e=>{
 });
 function hasUnsavedWork(){
  if(demo||!(tempMode||user))return false;
- return Object.keys(answerMap).some(k=>!isSaved(k))||Boolean(voiceUploadPending)||navigating;
+ return pendingWrites>0||Object.keys(answerMap).some(k=>!isSaved(k))||Boolean(voiceUploadPending)||navigating;
 }
 window.addEventListener("beforeunload",e=>{if(hasUnsavedWork()){e.preventDefault();e.returnValue="";}});
 init();

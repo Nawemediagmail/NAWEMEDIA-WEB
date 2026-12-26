@@ -37,6 +37,15 @@ Cuestionario de 20 preguntas abiertas en seis capítulos, pensado para Beatriz, 
 - El aviso al cerrar la página cubre cualquier pregunta con cambios sin guardar.
 - Tests: `node --test tests/beatriz/*.test.js` (sin dependencias ni red).
 
+## Renovación automática del enlace (propuesta, 26/12/2026)
+
+- El **mismo** enlace se renueva solo mientras se usa: en cada carga o guardado, si faltan menos de 24 h, el vencimiento pasa a 48 h desde ese momento.
+- Nunca más allá del tope absoluto del secreto `BEATRIZ_ACCESO_TOPE` de la Edge Function (ISO 8601 con zona, a no más de 30 días). Sin ese secreto no hay renovación.
+- Un enlace vencido o revocado no se reactiva. Si nadie lo usa durante 48 h, vence solo. La revocación manual sigue igual.
+- No se genera un token nuevo: el enlace del mensaje de Beatriz sigue siendo el mismo.
+- Archivos: `backend/renovacion.ts` (lógica, sin dependencias) y `backend/edge-function.ts`. Se publican juntos (`index.ts` + `renovacion.ts`).
+- Tests: `node --test tests/beatriz/*.test.mjs`.
+
 ## Alcance de privacidad
 
 Esta entrevista está destinada a documentar conceptos y metodología. **No ingresar nombres de pacientes, datos clínicos identificables, historias clínicas ni datos de terceros.** El enlace temporal puede circular, y la infraestructura está compartida. Al concluir la entrevista, exportar los textos y audios, revocar el acceso y decidir si migrar el material a almacenamiento independiente.

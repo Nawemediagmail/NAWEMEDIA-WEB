@@ -24,4 +24,4 @@ jobs:
 
       # Sin dependencias ni red: DOM y servidor simulados; nunca toca Supabase.
       - name: Guardado con red lenta, dictado, audio y adjuntos
-        run: node --test tests/beatriz/*.test.js
+        run: node --test tests/beatriz/*.test.js tests/beatriz/*.test.mjs

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
+import { calcularRenovacion, leerTope } from "./renovacion.ts";
 
 const ORIGIN = "https://www.nawemedia.com";
 const BUCKET = "beatriz-private";
@@ -61,6 +62,20 @@ Deno.serve(async (req:Request) => {
   if(!access||access.revoked_at||Date.parse(access.expires_at)<=Date.now())return bad("Este enlace privado venció. Solicitá uno nuevo.",403);
   const workspace=access.workspace_id as string;
   const op=params.op as string|undefined;
+  // Renovación del mismo enlace mientras se usa (ver renovacion.ts). Solo load/save, después de validar.
+  let expira=access.expires_at as string;
+  if(!isUpload&&(op==="load"||op==="save")){
+   const ahora=Date.now();
+   const nueva=calcularRenovacion({ahora,expiraActual:Date.parse(access.expires_at),revocado:Boolean(access.revoked_at),tope:leerTope(Deno.env.get("BEATRIZ_ACCESO_TOPE"),ahora)});
+   if(nueva!==null){
+    // Condicional: mismo token, sin revocar y todavía vigente en la base al momento de escribir.
+    const {data:ren,error:renErr}=await db.from("beatriz_temporal_accesos")
+     .update({expires_at:new Date(nueva).toISOString()})
+     .eq("workspace_id",workspace).eq("token_sha256",sha).is("revoked_at",null).gt("expires_at",new Date(ahora).toISOString())
+     .select("expires_at").maybeSingle();
+    if(!renErr&&ren?.expires_at)expira=ren.expires_at as string;
+   }
+  }
   if(isUpload){
    if(!isValidKey(params.clave))return bad("Pregunta inválida.",400);
    const blob=await req.arrayBuffer();
@@ -76,7 +91,7 @@ Deno.serve(async (req:Request) => {
    const {data,error}=await db.from("beatriz_temporal_respuestas").select("clave,texto")
      .eq("workspace_id",workspace).limit(30);
    if(error)return bad("No se pudieron cargar las respuestas.",503);
-   return respond({ok:true,respuestas:data||[],expira:access.expires_at});
+   return respond({ok:true,respuestas:data||[],expira});
   }
   if(op==="save"){
    if(!isValidKey(params.clave)||typeof params.texto!=="string"||params.texto.length>40000)return bad("La respuesta no es válida.",400);
@@ -85,7 +100,7 @@ Deno.serve(async (req:Request) => {
     updated_at:new Date().toISOString()
    },{onConflict:"workspace_id,clave"});
    if(error)return bad("No se pudo guardar. Volvé a intentarlo.",503);
-   return respond({ok:true});
+   return respond({ok:true,expira});
   }
   if(op==="list"){
    if(!isValidKey(params.clave))return bad("Pregunta inválida.",400);

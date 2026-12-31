@@ -15,7 +15,7 @@
 header{border-bottom:1px solid var(--line);background:var(--paper);padding:16px max(18px,calc((100vw - 870px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{font-size:23px;font-weight:800;letter-spacing:.04em}.brand small{display:block;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:0}
 #account{font-size:13px;color:var(--muted)}main{max-width:870px;margin:0 auto;padding:30px 18px 100px}
-.view[hidden]{display:none!important}.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:32px;box-shadow:0 8px 35px #112c2211}
+[hidden]{display:none!important}.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:32px;box-shadow:0 8px 35px #112c2211}
 h1{font-size:clamp(27px,4vw,38px);line-height:1.18;margin:0 0 16px}h2{font-size:24px;margin:0 0 12px;line-height:1.25}p{font-size:19px;line-height:1.55;margin:0 0 18px}strong{font-weight:750}
 .muted{color:var(--muted)}.small{font-size:15px}.eyebrow{font-size:14px;letter-spacing:.06em;font-weight:800;color:var(--green);text-transform:uppercase;margin-bottom:14px}
 .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}.btn{border:2px solid var(--green);border-radius:14px;padding:15px 23px;min-height:58px;background:white;color:var(--green);font-weight:700;font-size:19px;line-height:1.2}.btn.primary{background:var(--green);color:white}.btn.neutral{border-color:var(--line);color:var(--ink)}.btn:disabled{opacity:.5;cursor:wait}.btn.big{min-height:72px;font-size:22px;padding:20px 28px}.btn.danger{border-color:#b85c4a;color:#a13c30}.btn:active{transform:translateY(1px)}
@@ -47,7 +47,7 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
 <body>
 <header><div class="brand">BEATRIZ LAB<small>Mi cuaderno de investigación</small></div><div id="account"></div></header>
 <main>
-<section class="view panel" id="setup" hidden>
+<section class="view panel" id="setup">
  <div class="eyebrow">Tu cuaderno personal</div>
  <h1 id="setup-title">Hola, Beatriz.</h1>
  <p id="setup-help">Para activar tu cuaderno en esta tablet, escribí el código que te dio Náwel. Solo hace falta hacerlo una vez.</p>
@@ -109,6 +109,16 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
 <div id="msg" role="status" aria-live="polite"></div>
 </main>
 <script src="/beatriz/config.js"></script>
+<script>
+window.beatrizBootReady=false;
+function beatrizStartupError(){
+ if(window.beatrizBootReady)return;
+ var status=document.getElementById("activation-status");
+ if(status)status.textContent="No se pudo iniciar el cuaderno. Recargá la página. Si sigue igual, avisale a Náwel.";
+}
+window.addEventListener("error",beatrizStartupError);
+</script>
+<script nomodule>beatrizStartupError();</script>
 <script type="module">
 const SECTIONS=[
  {name:"Tu trayectoria y la Terapia Regenerativa",qs:[
@@ -419,7 +429,6 @@ $("back").onclick=()=>move(index-1);
 $("later").onclick=()=>move(index+1);
 $("go-home").onclick=()=>move(QUESTIONS.length);
 $("begin").onclick=()=>openQuestion(nextUnanswered());
-$("try-demo").onclick=()=>{demo=true;answerMap={};lastSaved={};renderHome();};
 $("logout").onclick=()=>{
  stopSpeech();stopReading();clearVoicePreview();
  demo=false;tempMode=false;tempToken=null;tempExpiresAt=null;answerMap={};lastSaved={};
@@ -682,6 +691,7 @@ function hasUnsavedWork(){
  return pendingWrites>0||Object.keys(answerMap).some(k=>!isSaved(k))||Boolean(voiceUploadPending)||navigating;
 }
 window.addEventListener("beforeunload",e=>{if(hasUnsavedWork()){e.preventDefault();e.returnValue="";}});
+window.beatrizBootReady=true;
 init();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/beatriz/cuestionario/sw.js").catch(()=>{});
 </script>

@@ -1,5 +1,6 @@
 {
   "redirects": [
+    {"source":"/beatriz/cuestionario","destination":"/beatriz/cuestionario/","permanent":true},
     {"source":"/virginiasoledispa","destination":"/virginiasoledispa/","permanent":true},
     {"source":"/electric-side","destination":"/electric-side/","permanent":true},
     {"source":"/presupuesto","destination":"/presupuesto/","permanent":true},
@@ -39,6 +40,7 @@
     {"source":"/bside/assets/:path*","destination":"https://nawemedia-epks.vercel.app/djs/dj-b-side/assets/:path*"}
   ],
   "headers": [
+    {"source":"/beatriz/cuestionario/:path*","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"},{"key":"Referrer-Policy","value":"no-referrer"}]},
     {"source":"/bside/","headers":[{"key":"X-Robots-Tag","value":"noindex"}]},
     {"source":"/presupuesto/","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"}]}
   ]

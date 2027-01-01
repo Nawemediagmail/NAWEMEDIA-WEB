@@ -74,11 +74,15 @@ Deno.serve(async (req:Request) => {
    if(!isValidKey(params.clave))return bad("Pregunta inválida.",400);
    const blob=await req.arrayBuffer();
    if(blob.byteLength===0||blob.byteLength>MAX)return bad("Archivo vacío o demasiado grande.",413);
+   // Cupo del cuaderno (bytes, cantidad y ritmo) reservado antes de subir: ver cuaderno-cuotas.sql.
+   const {data:cupo,error:cupoErr}=await db.rpc("beatriz_cuaderno_reservar",{p_workspace:workspace,p_tipo:"subida",p_bytes:blob.byteLength});
+   if(cupoErr)return bad("No se pudo guardar el archivo.",503);
+   if(!cupo)return bad("Se alcanzó el límite de archivos de este cuaderno. Avisale a Náwel.",429);
    const extMap:Record<string,string>={"audio/webm":"webm","audio/mp4":"m4a","audio/ogg":"ogg","image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf","text/csv":"csv","application/csv":"csv","application/vnd.ms-excel":"xls","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"xlsx"};
    const ext=extMap[mime];
    const path="temporal/"+workspace+"/"+params.clave+"/"+crypto.randomUUID()+"."+ext;
    const {error}=await db.storage.from(BUCKET).upload(path,blob,{contentType:mime,upsert:false});
-   if(error)return bad("No se pudo guardar el archivo.",503);
+   if(error){await db.rpc("beatriz_cuaderno_liberar",{p_workspace:workspace,p_bytes:blob.byteLength});return bad("No se pudo guardar el archivo.",503);}
    return respond({ok:true,name:path.split("/").pop()});
   }
   if(op==="load"){
@@ -89,6 +93,10 @@ Deno.serve(async (req:Request) => {
   }
   if(op==="save"){
    if(!isValidKey(params.clave)||typeof params.texto!=="string"||params.texto.length>40000)return bad("La respuesta no es válida.",400);
+   // Ritmo de guardados: cada guardado agrega una versión en la base compartida.
+   const {data:cupo,error:cupoErr}=await db.rpc("beatriz_cuaderno_reservar",{p_workspace:workspace,p_tipo:"guardado",p_bytes:0});
+   if(cupoErr)return bad("No se pudo guardar. Volvé a intentarlo.",503);
+   if(!cupo)return bad("Demasiados guardados seguidos. Esperá unos minutos y volvé a tocar Guardar.",429);
    const {error}=await db.from("beatriz_temporal_respuestas").upsert({
     workspace_id:workspace,clave:params.clave,texto:params.texto,
     updated_at:new Date().toISOString()

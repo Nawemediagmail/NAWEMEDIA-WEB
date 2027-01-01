@@ -50,15 +50,9 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
 <section class="view panel" id="setup">
  <div class="eyebrow">Tu cuaderno personal</div>
  <h1 id="setup-title">Hola, Beatriz.</h1>
- <p id="setup-help">Para activar tu cuaderno en esta tablet, escribí el código que te dio Náwel. Solo hace falta hacerlo una vez.</p>
- <form id="activation-form">
-  <label for="activation-code">Código de activación</label>
-  <input id="activation-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" required style="width:100%;font-size:22px;padding:14px;border:2px solid #50675f;border-radius:12px;margin:10px 0 16px">
-  <button id="activate" class="btn primary big" type="submit">Abrir mi cuaderno</button>
- </form>
+ <p id="setup-help" role="status" aria-live="polite">Estamos abriendo tu cuestionario…</p>
  <p id="activation-status" role="status" aria-live="polite"></p>
- <div class="info">Después de activarlo, entrá desde esta misma tablet para continuar. Tus respuestas se guardan en tu espacio privado.</div>
- <button id="retry-access" class="btn neutral" type="button" hidden>Volver a intentar</button>
+ <button id="retry-access" class="btn primary big" type="button" hidden>Volver a intentar</button>
 </section>
 <section class="view" id="home" hidden>
  <div class="panel">
@@ -68,7 +62,7 @@ textarea{min-height:220px;line-height:1.55;resize:vertical}input[type=file]{max-
   <div class="info">Vas a encontrar una sola pregunta por vez. Podés hablar, escribir o pasar una pregunta para más adelante.</div>
   <div id="demo-warning" class="notice" hidden><strong>Demostración:</strong> tus respuestas no se guardan. No incluyas nombres de pacientes ni información privada.</div>
   <div class="eyebrow">Tu avance</div><div id="progress-copy" class="small muted">0 de 20 preguntas con respuesta</div><div class="progress-wrap"><div id="home-progress" class="progress"></div></div>
-  <div class="actions"><button class="btn primary big" id="begin">Comenzar o continuar</button><button id="logout" class="btn neutral">Cerrar acceso en esta tablet</button></div>
+  <div class="actions"><button class="btn primary big" id="begin">Comenzar o continuar</button></div>
  </div>
  <h2 style="margin:28px 0 14px">Elegí un tema</h2><div id="chapters" class="chapter-list"></div>
 </section>
@@ -189,16 +183,13 @@ function apiUrl(){
  return base+"/functions/v1/beatriz-cuaderno";
 }
 const DEVICE_KEY="beatriz_cuaderno_cred_v1";
-function readDeviceToken(){try{return localStorage.getItem(DEVICE_KEY)}catch(e){return null}}
-function forgetDevice(){try{localStorage.removeItem(DEVICE_KEY)}catch(e){}}
-async function codeToToken(raw){
- const code=raw.toUpperCase().replace(/[\s-]/g,"");
- if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{16}$/.test(code))throw new Error("Revisá el código de 16 caracteres.");
- const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code));
- return btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const PENDING_KEY="beatriz_cuaderno_pendiente_v1";
+function newDeviceToken(){
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 async function temporalRequest(op,fields={}){
- if(!tempToken)throw new Error("Abrí el enlace privado para continuar.");
+ if(!tempToken)throw new Error("No se pudo abrir el cuaderno.");
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),25000);
  try{
@@ -217,7 +208,7 @@ async function temporalRequest(op,fields={}){
  finally{clearTimeout(timeout)}
 }
 async function temporalUpload(clave,blob,nombre=""){
- if(!tempToken)throw new Error("Falta el enlace privado.");
+ if(!tempToken)throw new Error("No se pudo abrir el cuaderno.");
  if(blob.size>9500000||!blob.size)throw new Error("Este archivo es demasiado grande. Máximo 9 MB.");
  const mime=(blob.type||"").split(";")[0]||"application/octet-stream";
  const controller=new AbortController();
@@ -243,29 +234,30 @@ async function openNotebook(token,loaded=null){
  renderHome();
 }
 async function init(){
- configured=Boolean(window.BEATRIZ_CONFIG?.url);
- if(!configured){show("setup");$("activation-status").textContent="No se pudo configurar el cuaderno.";return;}
- const saved=readDeviceToken();
- if(!saved){show("setup");return;}
- try{await openNotebook(saved);}
- catch(e){
+ show("setup");$("retry-access").hidden=true;$("activation-status").textContent="";
+ $("setup-help").textContent="Estamos abriendo tu cuestionario…";
+ try{
+  configured=Boolean(window.BEATRIZ_CONFIG?.url);
+  if(!configured)throw new Error("No se pudo conectar con el cuaderno.");
+  let token=localStorage.getItem(DEVICE_KEY);
+  if(!token){
+   token=localStorage.getItem(PENDING_KEY)||newDeviceToken();
+   // Conservar el acceso antes de crear el cuaderno, incluso si se corta la conexión.
+   localStorage.setItem(PENDING_KEY,token);
+   tempToken=token;
+   await temporalRequest("enroll");
+   localStorage.setItem(DEVICE_KEY,token);
+   localStorage.removeItem(PENDING_KEY);
+  }
+  await openNotebook(token);
+  await openQuestion(nextUnanswered());
+ }catch(e){
   tempMode=false;tempToken=null;show("setup");
-  if(e.status===403){forgetDevice();$("activation-status").textContent="El acceso necesita activarse nuevamente.";}
-  else{$("activation-status").textContent="No se pudo conectar. Revisá internet y volvé a intentar.";$("retry-access").hidden=false;}
+  $("setup-help").textContent="No se pudo abrir el cuestionario.";
+  $("activation-status").textContent=e.status===403?"Este cuaderno necesita revisión. Avisale a Náwel.":"Revisá la conexión a internet y tocá Volver a intentar. Si sigue igual, usá una pestaña normal de Chrome.";
+  $("retry-access").hidden=false;
  }
 }
-$("activation-form").onsubmit=async e=>{
- e.preventDefault();$("activate").disabled=true;$("activation-status").textContent="Abriendo tu cuaderno…";
- try{
-  const token=await codeToToken($("activation-code").value);
-  // Verificar el acceso antes de conservarlo en este dispositivo.
-  tempToken=token;const data=await temporalRequest("load");
-  try{localStorage.setItem(DEVICE_KEY,token)}catch(err){throw new Error("El navegador no permite guardar el acceso. Usá una pestaña normal de Chrome.");}
-  $("activation-code").value="";
-  await openNotebook(token,data);
- }catch(err){tempToken=null;tempMode=false;$("activation-status").textContent=err.status===403?"El código no es válido. Revisalo con Náwel.":(err.message||"No se pudo abrir el cuaderno.");}
- finally{$("activate").disabled=false;}
-};
 $("retry-access").onclick=()=>init();
 function renderHome(){
  show("home");$("demo-warning").hidden=!demo;$("account").textContent=demo?"MODO DEMOSTRACIÓN":tempMode?"ACCESO PRIVADO":"Espacio personal";
@@ -429,12 +421,6 @@ $("back").onclick=()=>move(index-1);
 $("later").onclick=()=>move(index+1);
 $("go-home").onclick=()=>move(QUESTIONS.length);
 $("begin").onclick=()=>openQuestion(nextUnanswered());
-$("logout").onclick=()=>{
- stopSpeech();stopReading();clearVoicePreview();
- demo=false;tempMode=false;tempToken=null;tempExpiresAt=null;answerMap={};lastSaved={};
- forgetDevice();$("activation-status").textContent="";$("retry-access").hidden=true;
- show("setup");
-};
 function voiceErrorMessage(code){
  const errors={
   "not-allowed":"No se autorizó el micrófono. Permití el acceso cuando aparezca el aviso del navegador.",

@@ -55,6 +55,15 @@ Deno.serve(async (req:Request) => {
   if(!url||!svc) return bad("Servicio no configurado.",503);
   const db=createClient(url,svc,{auth:{autoRefreshToken:false,persistSession:false}});
   const sha=await hex256(params.token);
+  // El registro crea un cuaderno aislado y nunca devuelve datos de otros dispositivos.
+  if(!isUpload && params.op==="enroll"){
+   const ip=(req.headers.get("x-forwarded-for")||"unknown").split(",")[0].trim().slice(0,128);
+   const red=await hex256(svc+"|"+ip);
+   const {data:allowed,error}=await db.rpc("beatriz_cuaderno_registrar",{p_hash:sha,p_red:red});
+   if(error)return bad("No se pudo iniciar el cuaderno.",503);
+   if(!allowed)return bad("No se pudo habilitar el cuaderno en este momento.",429);
+   return respond({ok:true});
+  }
   const {data:access,error:accessErr}=await db.from("beatriz_cuaderno_accesos")
    .select("workspace_id,revoked_at").eq("token_sha256",sha).maybeSingle();
   if(accessErr)return bad("No se pudo validar el acceso.",503);
